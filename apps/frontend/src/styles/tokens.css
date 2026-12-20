@@ -1,0 +1,34 @@
+@import "tailwindcss";
+
+/*
+ * Design tokens co ban — Tien mo rong & chot trong T1-1 + docs/UI_GUIDE.md.
+ * Dinh huong: Clean, chuyen nghiep, chuan hoc thuat (offline 100%, 0 CDN/Google Fonts).
+ */
+:root {
+  --color-bg: #f8fafc;
+  --color-surface: #ffffff;
+  --color-border: #e2e8f0;
+  --color-text: #0f172a;
+  --color-text-muted: #475569;
+
+  --color-primary: #1e3a5f;
+  --color-primary-hover: #0f2942;
+  --color-primary-soft: #eef2f7;
+
+  --color-success: #15803d;
+  --color-warning: #b45309;
+  --color-danger: #b91c1c;
+
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Monaco, Consolas, "Courier New", monospace;
+}
+
+body {
+  font-family: var(--font-sans);
+  background-color: var(--color-bg);
+  color: var(--color-text);
+}
+
+.font-mono-code {
+  font-family: var(--font-mono);
+}

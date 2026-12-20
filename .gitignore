@@ -1,0 +1,29 @@
+# OS & Editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+~$*
+
+# Environment & Secrets
+.env
+*.local.yml
+apps/backend/src/main/resources/application-local.yml
+
+# Local Runtime Data
+data/
+logs/
+*.log
+
+# Backend (Java / Maven)
+apps/backend/target/
+apps/backend/src/main/resources/static/*
+!apps/backend/src/main/resources/static/.gitkeep
+tools/net-probe/*.class
+
+# Frontend (Node / Vite)
+apps/frontend/node_modules/
+apps/frontend/dist/
+apps/frontend/.env.local
+*.tsbuildinfo

@@ -1,0 +1,84 @@
+server:
+  address: ${SERVER_ADDRESS:0.0.0.0}
+  port: ${SERVER_PORT:8080}
+  connection-timeout: 180s
+  compression:
+    enabled: true
+    mime-types: application/json,text/html,text/plain,text/css,application/javascript
+    min-response-size: 1024
+  tomcat:
+    keep-alive-timeout: 60s
+    max-keep-alive-requests: 200
+    accept-count: 100
+  servlet:
+    session:
+      timeout: 8h
+      cookie:
+        name: LANSUBMIT_SESSION
+        http-only: true
+        same-site: lax
+        secure: false # HTTP noi bo LAN; chi bat true khi co HTTPS/TLS
+
+spring:
+  application:
+    name: assignment-lan-system
+  threads:
+    virtual:
+      enabled: true # Java 25 LTS: toi uu I/O mang dong thoi
+  datasource:
+    url: jdbc:mysql://${DB_HOST:127.0.0.1}:${DB_PORT:3306}/${DB_NAME:assignment_lan}?useUnicode=true&characterEncoding=utf8&connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true
+    username: ${DB_APP_USER:app_user}
+    password: ${DB_APP_PASSWORD:change_me_app}
+    hikari:
+      maximum-pool-size: 20
+      minimum-idle: 5
+      connection-timeout: 10000
+      idle-timeout: 300000
+  jpa:
+    open-in-view: false # Bat buoc: khong giu DB connection luc stream file/JSON
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          batch_size: 50
+          time_zone: UTC
+  flyway:
+    enabled: ${FLYWAY_ENABLED:false} # Bat true o profile migration khi dung migration_admin
+    locations: classpath:db/migration
+  servlet:
+    multipart:
+      max-file-size: 50MB
+      max-request-size: 55MB
+      file-size-threshold: 1MB # > 1 MiB tu spill ra dia tam, khong nhoi RAM heap
+
+app:
+  discovery:
+    enabled: ${DISCOVERY_ENABLED:true}
+    udp-port: ${DISCOVERY_UDP_PORT:8081}
+    advertised-host: ${DISCOVERY_ADVERTISED_HOST:}
+    magic-request: DISCOVER_ASSIGNMENT_LAN
+  storage:
+    base-dir: ${STORAGE_BASE_DIR:./data}
+    min-free-bytes: ${STORAGE_MIN_FREE_BYTES:5368709120}
+    max-files-per-submission: 5
+    max-total-bytes-per-submission: 52428800 # 50 MiB
+    default-allowed-extensions:
+      - pdf
+      - doc
+      - docx
+      - xls
+      - xlsx
+      - ppt
+      - pptx
+      - txt
+      - md
+      - csv
+      - zip
+      - java
+      - py
+      - c
+      - cpp
+      - sql
+      - png
+      - jpg

@@ -1,0 +1,6 @@
+-- Stub cho An (task A1-1):
+-- 1. Tao database `assignment_lan` voi CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_as_ci
+-- 2. Tao 2 user MySQL local (chi cho phep ket noi tu 127.0.0.1 / localhost):
+--    - migration_admin: quyen day du de chay Flyway migration va mysqldump
+--    - app_user: SELECT, INSERT, UPDATE, DELETE tren cac bang nghiep vu,
+--                nhung CHI SELECT, INSERT tren AuditLogs (thu hoi UPDATE/DELETE)
