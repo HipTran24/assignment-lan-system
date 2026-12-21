@@ -1,76 +1,213 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import './detail.css';
+
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import {
-  CalendarClock,
-  ChevronRight,
-  FileText,
+  X,
+  UserRound,
+  BookOpen,
+  ClipboardList,
   Download,
-  CheckCircle2,
+  LockKeyhole,
+  History as HistoryIcon,
   Clock3,
+  Upload,
+  ChevronDown,
+  Copy,
+  FileText,
+  CheckCircle2,
 } from 'lucide-react';
-import {
-  mockSubmissions,
-  mockClasses,
-  type AssignmentDetailDto,
-} from '../../mocks';
-import {
-  StatusBadge,
-  StatCard,
-  DataTable,
-  EmptyState,
-} from '../../components/ui-kit';
-import MockUpload from './MockUpload';
+import { type AssignmentDetailDto, type SubmissionDto } from '../../mocks';
+import { StatusBadge, StatCard, EmptyState } from '../../components/ui-kit';
 
 const date = (value: string) =>
-  new Date(value).toLocaleString('vi-VN', {
-    dateStyle: 'short',
-    timeStyle: 'short',
-    timeZone: 'Asia/Ho_Chi_Minh',
-  });
+  new Date(value)
+    .toLocaleString('vi-VN', {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      timeZone: 'Asia/Ho_Chi_Minh',
+    })
+    .replace(' ', ', ');
 const size = (n: number) =>
   n >= 1048576
     ? (n / 1048576).toFixed(2) + ' MiB'
     : Math.ceil(n / 1024) + ' KiB';
 
+function Resubmit({
+  title,
+  onDismiss,
+  children,
+}: {
+  title: string;
+  onDismiss: () => void;
+  children: ReactNode;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const modal = ref.current!;
+    modal.showModal();
+    return () => modal.close();
+  }, []);
+  return (
+    <dialog
+      ref={ref}
+      className="panel resubmit"
+      aria-labelledby="resubmit-title"
+      onCancel={onDismiss}
+    >
+      <header>
+        <h2 id="resubmit-title">Nộp lại bài tập</h2>
+        <button aria-label="Đóng cửa sổ" onClick={onDismiss}>
+          <X size={20} />
+        </button>
+      </header>
+      <p>{title}</p>
+      <hr />
+      {children}
+    </dialog>
+  );
+}
+function History({ items, title }: { items: SubmissionDto[]; title: string }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const navigate = useNavigate();
+  const { search } = useLocation();
+  const close = () => navigate({ search, hash: '' }, { replace: true });
+  useEffect(() => {
+    const dialog = ref.current!;
+    dialog.showModal();
+    return () => dialog.close();
+  }, []);
+  const [message, setMessage] = useState('');
+  async function copy(value: string) {
+    try {
+      await navigator.clipboard.writeText(value);
+      setMessage('Đã sao chép SHA-256.');
+    } catch {
+      setMessage('Không thể sao chép tự động. Hãy chọn mã bên dưới.');
+    }
+  }
+  return (
+    <dialog
+      className="history"
+      ref={ref}
+      aria-labelledby="history-title"
+      onCancel={(e) => {
+        e.preventDefault();
+        close();
+      }}
+      onClick={(e) => {
+        if (
+          e.target === e.currentTarget &&
+          e.clientX < e.currentTarget.getBoundingClientRect().left
+        )
+          close();
+      }}
+    >
+      <header>
+        <h2 id="history-title">Lịch sử nộp bài</h2>
+        <button aria-label="Đóng lịch sử" onClick={close}>
+          <X size={20} />
+        </button>
+      </header>
+      <p>
+        {title} · {items.length} phiên bản
+      </p>
+
+      {!items.length ? (
+        <EmptyState>Chưa có lần nộp nào.</EmptyState>
+      ) : (
+        <>
+          {items.map((s, i) => (
+            <details key={s.submissionId} open={i === 0}>
+              <summary className="attempt">
+                <code>Lần nộp #{s.attemptNo}</code>
+                <span>{date(s.submittedAt)}</span>
+                <span>
+                  {size(s.files.reduce((n, f) => n + f.sizeBytes, 0))}
+                </span>
+                <StatusBadge tone={s.isLate ? 'amber' : 'green'}>
+                  {s.isLate ? 'Nộp trễ' : 'Đúng hạn'}
+                </StatusBadge>
+                <ChevronDown size={17} />
+              </summary>
+              {s.files.map((f) => (
+                <div className="version" key={f.fileId}>
+                  <FileText size={18} />
+                  <div>
+                    {f.originalName}
+                    <code title={f.sha256}>
+                      SHA-256 · {f.sha256.slice(0, 12)}…
+                    </code>
+                    {message.startsWith('Không') && <code>{f.sha256}</code>}
+                  </div>
+                  <button
+                    aria-label={'Sao chép SHA-256 ' + f.originalName}
+                    onClick={() => copy(f.sha256)}
+                  >
+                    <Copy size={16} />
+                  </button>
+                </div>
+              ))}
+            </details>
+          ))}
+          <p role="status">{message}</p>
+        </>
+      )}
+    </dialog>
+  );
+}
+
 export default function AssignmentDetail({
   assignment: a,
-  upload,
   student,
-  submitted,
+  items,
+  course,
+  late,
+  closed,
+  countdown,
+  renderUpload,
 }: {
   assignment: AssignmentDetailDto;
-  upload?: ReactNode;
   student: boolean;
-  submitted: boolean;
+  items: SubmissionDto[];
+  course?: { teacherName: string; memberCount: number };
+  late: boolean;
+  closed: boolean;
+  countdown: ReactNode;
+  renderUpload: (onDismiss?: () => void) => ReactNode;
 }) {
-  const [now, setNow] = useState(Date.now);
   useEffect(() => {
-    const id = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(id);
-  }, []);
-  const late = now > Date.parse(a.dueAt);
-  const closed =
-    a.isLocked ||
-    a.status !== 'PUBLISHED' ||
-    now > Date.parse(a.lateUntil ?? a.dueAt);
-  const seconds = Math.max(
-    0,
-    Math.floor(
-      (Date.parse(late && a.lateUntil ? a.lateUntil : a.dueAt) - now) / 1000,
-    ),
-  );
-  const history = student && submitted ? mockSubmissions : [];
-  const latest = history[0];
-  const grade = latest?.grade;
+    window.scrollTo(0, 0);
+  }, [a.assignmentId]);
+
+  const [editing, setEditing] = useState(false);
+  const { hash, search } = useLocation();
+
+  useEffect(() => {
+    if (hash === '#resources')
+      document.getElementById('resources')?.scrollIntoView();
+    else if (hash === '#assignment') window.scrollTo(0, 0);
+  }, [hash]);
+  const latest = items[0];
+  const grade = latest?.grade?.status === 'PUBLISHED' ? latest.grade : null;
+
+  const [heading, ...subtitle] = a.title.split(' — ');
+
+  const dismiss = () => setEditing(false);
+  const uploader = renderUpload(latest ? dismiss : undefined);
   return (
-    <article id="assignment">
-      <div id="course" className="crumb">
-        <span>{a.className}</span>
-        <ChevronRight size={15} />
-        Bài tập
-      </div>
-      <h1>{a.title}</h1>
-      <div className="deadline">
-        <CalendarClock size={17} /> Hạn nộp {date(a.dueAt)}
+    <article className="detail">
+      <Link className="return-list" to={'/assignments' + search}>
+        ← Quay lại danh sách
+      </Link>
+      <header className="panel overview">
+        <div className="assignment-icon">
+          <ClipboardList size={26} />
+        </div>
+        <h1>{heading}</h1>
         <StatusBadge tone={closed ? 'red' : late ? 'amber' : 'green'}>
           {a.isLocked
             ? 'Đã khóa'
@@ -80,130 +217,183 @@ export default function AssignmentDetail({
                 ? 'Nhận bài trễ'
                 : 'Còn hạn'}
         </StatusBadge>
-      </div>
+        <div className="topic">{subtitle.join(' — ')}</div>
+        <div className="facts">
+          <span>
+            <BookOpen size={15} />
+            {a.className}
+          </span>
+          <span>
+            <UserRound size={15} />
+            {course?.teacherName}
+          </span>
+        </div>
+      </header>
+      {student && hash === '#history' && (
+        <History items={items} title={heading} />
+      )}
       <div className="columns">
         <div className="stack">
-          <section className="panel">
-            <h2>Yêu cầu bài tập</h2>
+          <section className="panel brief">
+            <h2>Nội dung bài tập</h2>
             <p>{a.description}</p>
-            <h3 id="resources">Tệp mẫu ({a.files.length})</h3>
-            {a.files.map((f) => (
-              <div className="file" key={f.fileId}>
-                <FileText size={20} />
-                <div className="min-w-0 break-all">
-                  <strong>{f.originalName}</strong>
-                  <small className="block">{size(f.sizeBytes)}</small>
-                </div>
-                <a
-                  className="download"
-                  href={f.downloadUrl}
-                  download={f.originalName}
-                  aria-label={'Tải tệp mẫu ' + f.originalName}
-                >
-                  <Download size={18} />
-                </a>
-              </div>
-            ))}
-          </section>
-          {student &&
-            (upload ?? (
-              <MockUpload extensions={a.allowedExtensions} closed={closed} />
-            ))}
-        </div>
-        <div className="stack">
-          {student ? (
-            <>
-              <StatCard title="Trạng thái nộp">
-                <div className="flex gap-2 items-center font-semibold text-green-800">
-                  {latest && <CheckCircle2 size={19} />}
-                  {latest ? 'Đã nộp lần ' + latest.attemptNo : 'Chưa nộp'}
-                </div>
-                {latest && <p className="mt-1">{date(latest.submittedAt)}</p>}
-                {!closed && (
-                  <div className="timer">
-                    <span className="flex items-center gap-2">
-                      <Clock3 size={16} />
-                      {late ? 'Thời gian nộp trễ còn lại' : 'Thời gian còn lại'}
-                    </span>
-                    <strong>
-                      {Math.floor(seconds / 86400)} ngày{' '}
-                      {Math.floor(seconds / 3600) % 24} giờ{' '}
-                      {Math.floor(seconds / 60) % 60} phút
-                    </strong>
-                  </div>
-                )}
-              </StatCard>
-              {grade?.status === 'PUBLISHED' && (
-                <StatCard title="Điểm số">
-                  <StatusBadge tone="blue">Đã công bố</StatusBadge>
-                  <div className="score">
-                    <b>{grade.score.toLocaleString('vi-VN')}</b> / 10
-                  </div>
-                  <strong>Nhận xét của giảng viên</strong>
-                  <p>{grade.feedback}</p>
-                </StatCard>
-              )}
-            </>
-          ) : (
-            <StatCard title="Thông tin lớp">
-              <StatusBadge tone="blue">Đã công bố</StatusBadge>
-              <h3>{mockClasses[0].teacherName}</h3>
-              <p>{mockClasses[0].memberCount} sinh viên</p>
-              <h3>Định dạng được phép</h3>
-              <p>{a.allowedExtensions.join(', ').toUpperCase()}</p>
-              {a.lateUntil && (
+            <div id="resources">
+              {a.files.length > 0 && (
                 <>
-                  <h3>Hạn nhận bài trễ</h3>
-                  <p>{date(a.lateUntil)}</p>
+                  <hr />
+                  <h3>
+                    Tệp đính kèm <span>{a.files.length}</span>
+                  </h3>
+                  {a.files.map((f) => (
+                    <a
+                      key={f.fileId}
+                      className="resource"
+                      href={f.downloadUrl}
+                      download={f.originalName}
+                      title="Tải xuống"
+                    >
+                      <b
+                        data-ext={f.originalName
+                          .split('.')
+                          .pop()
+                          ?.toLowerCase()}
+                      >
+                        {f.originalName.split('.').pop()?.toUpperCase()}
+                      </b>
+                      <span>
+                        <strong>{f.originalName}</strong>
+                        <small>{size(f.sizeBytes)}</small>
+                      </span>
+                      <Download size={18} />
+                    </a>
+                  ))}
                 </>
               )}
-            </StatCard>
+            </div>
+          </section>
+          {grade && (
+            <section className="panel evaluation">
+              <header>
+                <h2>Kết quả đánh giá</h2>
+                <StatusBadge tone="blue">Đã công bố</StatusBadge>
+              </header>
+              <div className="feedback">
+                <div className="points">
+                  <strong>{grade.score.toLocaleString('vi-VN')}</strong>/ 10
+                </div>
+                <div>
+                  <h3>Nhận xét của giảng viên</h3>
+                  <p>{grade.feedback || 'Chưa có nhận xét.'}</p>
+                </div>
+              </div>
+            </section>
           )}
         </div>
-      </div>
-      {student && (
-        <section id="history" className="panel">
-          <h2>Lịch sử nộp bài</h2>
-          {history.length ? (
-            <DataTable
-              columns={[
-                'Lần nộp',
-                'Thời gian',
-                'Dung lượng',
-                'SHA-256',
-                'Trạng thái',
-              ]}
-            >
-              {history.map((s) => (
-                <tr key={s.submissionId}>
-                  <td>
-                    <code>#{s.attemptNo}</code>
-                  </td>
-                  <td>{date(s.submittedAt)}</td>
-                  <td>{size(s.files.reduce((n, f) => n + f.sizeBytes, 0))}</td>
-                  <td>
-                    {s.files.map((f) => (
-                      <code
-                        className="block"
-                        key={f.fileId}
-                        title={f.originalName + ' · ' + f.sha256}
-                      >
-                        {f.sha256.slice(0, 10)}…
-                      </code>
-                    ))}
-                  </td>
-                  <td>
-                    <StatusBadge tone={s.isLate ? 'amber' : 'green'}>
-                      {s.isLate ? 'Nộp trễ' : 'Đúng hạn'}
-                    </StatusBadge>
-                  </td>
-                </tr>
+        {student ? (
+          <section className="panel work">
+            <h2>Bài làm của bạn</h2>
+            {latest ? (
+              <div className={'submitted' + (latest.isLate ? ' delayed' : '')}>
+                <CheckCircle2 size={17} />
+                {latest.isLate ? 'Đã nộp trễ' : 'Đã nộp đúng hạn'}
+              </div>
+            ) : (
+              <StatusBadge tone="amber">Chưa nộp</StatusBadge>
+            )}
+            <hr />
+            <h3 className="due">
+              <Clock3 size={16} />
+              Hạn nộp
+            </h3>
+            <p>{date(a.dueAt)}</p>
+            {closed ? (
+              <div className="locked">
+                <LockKeyhole size={18} />
+                <div>
+                  <strong>
+                    {a.isLocked ? 'Bài tập đã khóa' : 'Bài tập đã đóng'}
+                  </strong>
+                  <small>Không thể nộp thêm.</small>
+                </div>
+              </div>
+            ) : (
+              <>
+                {late && a.lateUntil && (
+                  <small>Nhận bài trễ đến {date(a.lateUntil)}</small>
+                )}
+                {countdown}
+              </>
+            )}
+            {latest && (
+              <>
+                <h3>Tệp đã nộp ({latest.files.length})</h3>
+                {latest.files.map((f) => (
+                  <a
+                    className="submitted-file"
+                    key={f.fileId}
+                    href={f.downloadUrl}
+                    download={f.originalName}
+                    title="Tải xuống"
+                  >
+                    <FileText size={17} />
+                    <span>
+                      {f.originalName}
+                      <small>{size(f.sizeBytes)}</small>
+                    </span>
+                    <Download size={16} />
+                  </a>
+                ))}
+                <small className="timestamp">
+                  Lần {latest.attemptNo} · {date(latest.submittedAt)}
+                </small>
+              </>
+            )}
+            {!closed &&
+              (latest ? (
+                <button
+                  className="primary"
+                  aria-haspopup="dialog"
+                  onClick={() => setEditing(true)}
+                >
+                  <Upload size={17} />
+                  Nộp lại
+                </button>
+              ) : (
+                uploader
               ))}
-            </DataTable>
-          ) : (
-            <EmptyState>Chưa có lần nộp nào.</EmptyState>
-          )}
-        </section>
+            {latest && (
+              <Link
+                replace
+                className="history-link"
+                to={{ search, hash: '#history' }}
+              >
+                <HistoryIcon size={16} />
+                Xem lịch sử nộp ({items.length})
+              </Link>
+            )}
+          </section>
+        ) : (
+          <StatCard title="Thông tin lớp">
+            <StatusBadge tone="blue">Đã công bố</StatusBadge>
+            <h3>{course?.teacherName}</h3>
+            <p>{course?.memberCount} sinh viên</p>
+            <h3>Định dạng được phép</h3>
+            <p>{a.allowedExtensions.join(', ').toUpperCase()}</p>
+            <h3>Hạn nộp</h3>
+            <p>{date(a.dueAt)}</p>
+            {a.lateUntil && (
+              <>
+                <h3>Hạn nhận bài trễ</h3>
+                <p>{date(a.lateUntil)}</p>
+              </>
+            )}
+          </StatCard>
+        )}
+      </div>
+      {student && editing && latest && !closed && (
+        <Resubmit title={heading} onDismiss={dismiss}>
+          {uploader}
+        </Resubmit>
       )}
     </article>
   );

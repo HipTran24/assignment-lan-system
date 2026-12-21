@@ -1,112 +1,203 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
+import { Link, useLocation } from 'react-router-dom';
 import {
   GraduationCap,
+  PanelLeft,
   BookOpen,
   ClipboardList,
   History,
-  Upload,
   Network,
-  Users,
-  LayoutGrid,
+  ChevronDown,
+  ChevronRight,
+  Files,
+  X,
+  Menu,
 } from 'lucide-react';
-import { mockSystemStatus, type UserDto } from '../mocks';
+import '../styles/assignment.css';
+import { type UserDto } from '../mocks';
 
 const roles = {
   STUDENT: 'Sinh viên',
   TEACHER: 'Giảng viên',
   ADMIN: 'Quản trị viên',
 };
+const states = {
+  normal: 'Đã kết nối',
+  connecting: 'Đang kết nối',
+  offline: 'Mất kết nối',
+};
+
 export default function AppShell({
   user,
+  courses,
+  current,
+  roleQuery = '',
   connection,
   children,
 }: {
   user: UserDto;
-  connection: 'normal' | 'connecting' | 'offline';
+  courses: { classId: number; className: string; subjectName: string }[];
+  current?: { title: string };
+  roleQuery?: string;
+  connection: keyof typeof states;
   children: ReactNode;
 }) {
+  const [compact, setCompact] = useState(false);
+  const [menu, setMenu] = useState(false);
+  const { pathname, hash, search } = useLocation();
+  const admin = user.role === 'ADMIN';
   const student = user.role === 'STUDENT';
+  const page =
+    (hash === '#history' ||
+      (!current && new URLSearchParams(search).get('filter') === 'done')) &&
+    student
+      ? 'history'
+      : pathname === '/classes'
+        ? 'course'
+        : 'assignment';
+
+  const entries = [
+    { id: 'course', label: 'Lớp học', Icon: BookOpen },
+    { id: 'assignment', label: 'Bài tập', Icon: ClipboardList },
+    ...(student
+      ? [{ id: 'history', label: 'Lịch sử nộp', Icon: History }]
+      : current
+        ? [{ id: 'resources', label: 'Tệp đề', Icon: Files }]
+        : []),
+  ];
   return (
-    <div className="shell">
+    <div
+      className={'shell' + (compact ? ' compact' : '')}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') setMenu(false);
+      }}
+    >
       <a className="skip" href="#main">
         Đến nội dung chính
       </a>
-      <aside className="rail">
+      <aside className={'rail' + (menu ? ' expanded' : '')}>
         <div className="brand">
-          <GraduationCap size={32} /> LAN<span>Class</span>
+          <span className="logo">
+            <GraduationCap size={24} />
+          </span>
+          <span>LANClass</span>
+          <button
+            className="collapse-nav"
+            aria-label={compact ? 'Mở rộng menu' : 'Thu gọn menu'}
+            onClick={() => setCompact(!compact)}
+          >
+            <PanelLeft size={18} />
+          </button>
+          <button
+            className="mobile"
+            aria-expanded={menu}
+            aria-label="Menu"
+            onClick={() => setMenu(!menu)}
+          >
+            {menu ? <X /> : <Menu />}
+          </button>
         </div>
-        <nav aria-label="Điều hướng chính">
-          {user.role === 'ADMIN' ? (
-            <>
-              <a href="/admin/users">
-                <Users />
-                Tài khoản
-              </a>
-              <a href="/admin/subjects">
-                <LayoutGrid />
-                Môn học
-              </a>
-            </>
+        <nav aria-label="Điều hướng chính" onClick={() => setMenu(false)}>
+          {admin ? (
+            <p>Quản trị viên</p>
           ) : (
             <>
-              <a href="#course">
-                <BookOpen />
-                Lớp học
-              </a>
-              <a aria-current="page" href="#main">
-                <ClipboardList />
-                Bài tập
-              </a>
-              {student ? (
-                <>
-                  <a href="#submit">
-                    <Upload />
-                    Nộp bài
-                  </a>
-                  <a href="#history">
-                    <History />
-                    Lịch sử nộp
-                  </a>
-                </>
-              ) : (
-                <a href="#resources">
-                  <Upload />
-                  Tệp đề
-                </a>
-              )}
+              {entries.map(({ id, label, Icon }) => (
+                <Link
+                  key={id}
+                  title={label}
+                  aria-label={label}
+                  aria-current={page === id ? 'page' : undefined}
+                  to={
+                    id === 'course'
+                      ? '/classes' + roleQuery
+                      : id === 'assignment'
+                        ? '/assignments' + roleQuery
+                        : current
+                          ? { search, hash: '#' + id }
+                          : '/assignments' +
+                            roleQuery +
+                            (roleQuery ? '&' : '?') +
+                            'filter=done'
+                  }
+                >
+                  <Icon size={18} />
+                  <span>{label}</span>
+                </Link>
+              ))}
+              <hr />
+              <small>{student ? 'Lớp học của tôi' : 'Lớp phụ trách'}</small>
+              {courses.map((c) => (
+                <Link
+                  className={'course-label c' + c.classId}
+                  key={c.classId}
+                  title={c.className}
+                  to={
+                    '/assignments' +
+                    roleQuery +
+                    (roleQuery ? '&' : '?') +
+                    'class=' +
+                    c.classId
+                  }
+                >
+                  <i />
+                  <span>{c.subjectName}</span>
+                </Link>
+              ))}
             </>
           )}
         </nav>
       </aside>
       <div className="min-w-0">
         <header className="top">
-          <span className="hidden sm:block font-semibold">
-            Hệ thống nộp bài tập
-          </span>
+          {!admin && (
+            <div className="crumb">
+              {pathname === '/classes' ? (
+                <strong>Lớp học</strong>
+              ) : (
+                <>
+                  <Link to={'/assignments' + search}>Bài tập</Link>
+                  {current && (
+                    <>
+                      <ChevronRight />
+                      <strong>{current.title.split(' — ')[0]}</strong>
+                    </>
+                  )}
+                </>
+              )}
+            </div>
+          )}
           <span
             role="status"
+            title="Trạng thái LAN mô phỏng"
             className={'lan ' + connection}
-            title={mockSystemStatus.lanIp}
           >
-            <Network size={16} /> LAN ·{' '}
-            {connection === 'normal'
-              ? 'Đã kết nối'
-              : connection === 'connecting'
-                ? 'Đang kết nối'
-                : 'Mất kết nối'}{' '}
-            (mẫu)
+            <Network size={15} />
+            LAN · {states[connection]}
           </span>
-          <span className="avatar">
-            {user.fullName
-              .split(' ')
-              .slice(-2)
-              .map((s) => s[0])
-              .join('')}
-          </span>
-          <div>
-            <strong>{user.fullName}</strong>
-            <small className="block">{roles[user.role]}</small>
-          </div>
+          <details className="profile">
+            <summary title="Tài khoản">
+              <span className="avatar">
+                {user.fullName
+                  .split(' ')
+                  .slice(-2)
+                  .map((s) => s[0])
+                  .join('')
+                  .toUpperCase()}
+              </span>
+              <span>
+                {user.fullName}
+                <small>{roles[user.role]}</small>
+              </span>
+              <ChevronDown size={15} />
+            </summary>
+            <div className="panel">
+              <strong>{user.fullName}</strong>
+              <p>
+                {roles[user.role]} · {user.username}
+              </p>
+            </div>
+          </details>
         </header>
         <main id="main" tabIndex={-1}>
           {children}

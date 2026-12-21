@@ -1,11 +1,13 @@
 import { useState, useEffect } from 'react';
-import { CloudUpload, X } from 'lucide-react';
+import { CloudUpload, X, Info, Upload, FileText } from 'lucide-react';
 
 export default function MockUpload({
   extensions,
+  onDismiss,
   closed,
 }: {
   extensions: string[];
+  onDismiss?: () => void;
   closed: boolean;
 }) {
   const [files, setFiles] = useState<File[]>([]);
@@ -37,8 +39,7 @@ export default function MockUpload({
     setProgress(0);
   }
   return (
-    <section className="panel" id="submit">
-      <h2>Nộp bài</h2>
+    <div id="submit">
       {closed ? (
         <p>Đã đóng nhận bài.</p>
       ) : (
@@ -63,17 +64,23 @@ export default function MockUpload({
               }}
             />
             <CloudUpload size={30} />
-            <strong>
-              Kéo thả tệp hoặc <u>chọn từ máy</u>
-            </strong>
+            <strong>Kéo thả tệp vào đây</strong>
             <span>
-              {extensions.join(', ').toUpperCase()} · 1–5 tệp · Tổng tối đa 50
-              MiB
+              hoặc <u>chọn từ máy</u>
             </span>
           </label>
+          <small>
+            {extensions.join(', ').toUpperCase()} · 1–5 tệp · Tối đa 50 MiB
+          </small>
           {files.map((f, i) => (
             <div className="file" key={i}>
+              <FileText size={16} />
               <span className="break-all">{f.name}</span>
+              <small>
+                {f.size >= 1048576
+                  ? (f.size / 1048576).toFixed(2) + ' MiB'
+                  : Math.ceil(f.size / 1024) + ' KiB'}
+              </small>
               <button
                 disabled={busy}
                 aria-label={'Bỏ ' + f.name}
@@ -99,22 +106,34 @@ export default function MockUpload({
               aria-label="Tiến độ mô phỏng"
             />
           )}
+          {onDismiss && (
+            <div className="notice">
+              <Info size={17} />
+              Bài nộp mới sẽ tạo phiên bản tiếp theo trong lịch sử nộp.
+            </div>
+          )}
           <div className="actions">
             <span role="status">
               {progress === 100
                 ? 'Đã thử xong. Không có tệp nào được gửi.'
-                : 'Chế độ thử · Không lưu tệp'}
+                : 'Mô phỏng · Không lưu tệp'}
             </span>
+            {onDismiss && (
+              <button className="cancel" onClick={onDismiss}>
+                Hủy
+              </button>
+            )}
             <button
               className="primary"
               disabled={!files.length || busy || !!error}
               onClick={() => setProgress(10)}
             >
-              {busy ? progress + '%' : 'Thử nộp bài'}
+              <Upload size={16} />
+              {busy ? progress + '%' : onDismiss ? 'Nộp lại' : 'Nộp bài'}
             </button>
           </div>
         </>
       )}
-    </section>
+    </div>
   );
 }

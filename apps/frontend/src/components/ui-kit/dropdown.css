@@ -1,0 +1,122 @@
+.choice {
+  position: relative;
+  min-width: 0;
+  color: var(--navy);
+  font-size: var(--font-size-body);
+}
+.choice-trigger,
+.choice-list [role='option'] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  text-align: left;
+  gap: 10px;
+  width: 100%;
+  min-height: var(--height-control);
+  padding: var(--space-8) var(--space-12);
+  line-height: 20px;
+  border: 0;
+  cursor: pointer;
+}
+.choice-trigger {
+  background: var(--color-surface);
+  border-radius: 9px;
+  color: var(--muted);
+  box-shadow: inset 0 0 0 1px var(--color-border-strong);
+}
+.choice-trigger span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.choice svg,
+.profile summary svg,
+.course-card summary svg {
+  display: block;
+  flex: none;
+  align-self: center;
+}
+.choice-trigger:hover,
+.choice-trigger[aria-expanded='true'] {
+  color: var(--navy);
+  background: var(--color-control-hover);
+  box-shadow: none;
+}
+.choice-trigger[aria-expanded='true'] svg,
+.profile[open] summary svg {
+  transform: rotate(180deg);
+}
+.shell .choice-trigger:focus:not(:focus-visible),
+.shell summary:focus:not(:focus-visible) {
+  outline: none;
+}
+.choice-list,
+.shell .profile .panel,
+.shell .course-card details p {
+  border: 0;
+  background: var(--color-surface);
+  box-shadow:
+    0 6px 24px #0f29421c,
+    0 2px 6px #0f29420d;
+  border-radius: var(--radius-card);
+}
+.choice-list {
+  position: absolute;
+  z-index: 12;
+  padding: 5px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.choice-list [role='option'] {
+  border-radius: var(--radius-small);
+  min-height: 38px;
+  padding: 9px 10px;
+  color: #334155;
+}
+.choice-list [aria-selected='true'] {
+  font-weight: 600;
+  color: var(--color-primary);
+  background: #f1f5fa;
+}
+.choice-list [role='option']:is(:hover, [data-active='true']) {
+  color: var(--color-option-hover-text);
+  background: var(--color-option-hover);
+}
+.choice-list svg {
+  color: #18589d;
+}
+.preview .choice {
+  margin-top: 6px;
+}
+.filters .choice {
+  width: 172px;
+}
+.filters .choice:has([aria-label='Lọc theo lớp']) {
+  width: 222px;
+}
+.shell .profile summary,
+.shell .course-card summary {
+  align-items: center;
+  border-radius: var(--radius-small);
+}
+.shell .profile summary:hover,
+.shell .course-card summary:hover {
+  color: var(--color-option-hover-text);
+  background: var(--color-control-hover);
+}
+.shell .course-card summary {
+  width: 32px;
+  height: 32px;
+  justify-content: center;
+  margin-left: auto;
+}
+@media (max-width: 700px) {
+  .filters .choice {
+    flex: 1;
+  }
+  .choice-trigger {
+    padding-inline: 10px;
+    gap: 6px;
+    font-size: var(--font-size-meta);
+  }
+}
