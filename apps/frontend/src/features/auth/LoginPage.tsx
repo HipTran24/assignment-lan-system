@@ -59,13 +59,21 @@ export default function LoginPage() {
   const [localError, setLocalError] = useState<string | null>(null);
 
   const state = (location.state as LocationState | null) ?? null;
-  const fromPath =
+  const rawFromPath =
     state?.from?.pathname && state.from.pathname !== '/login'
       ? `${state.from.pathname}${state.from.search ?? ''}`
       : null;
 
+  const resolveLandingPath = (role: Role): string => {
+    if (!rawFromPath) return getDefaultHomePath(role);
+    const isAdminRoute = rawFromPath.startsWith('/admin');
+    if (role === 'ADMIN' && !isAdminRoute) return getDefaultHomePath(role);
+    if (role !== 'ADMIN' && isAdminRoute) return getDefaultHomePath(role);
+    return rawFromPath;
+  };
+
   if (isAuthenticated && user) {
-    return <Navigate to={fromPath || getDefaultHomePath(user.role)} replace />;
+    return <Navigate to={resolveLandingPath(user.role)} replace />;
   }
 
   const handleSubmit = async (e: FormEvent) => {
@@ -82,7 +90,7 @@ export default function LoginPage() {
     setSubmitting(true);
     try {
       const profile = await login(trimmedUser, password);
-      navigate(fromPath || getDefaultHomePath(profile.role), { replace: true });
+      navigate(resolveLandingPath(profile.role), { replace: true });
     } catch {
       // Loi da duoc authStore chuan hoa thanh ApiProblemDetail
     } finally {

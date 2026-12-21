@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   Clock3,
   HardDrive,
@@ -7,6 +7,7 @@ import {
   Network,
   Radio,
   RefreshCw,
+  ScrollText,
   Server,
   ShieldCheck,
   ShieldAlert,
@@ -50,6 +51,12 @@ export default function SystemStatusPage() {
   const [error, setError] = useState<ApiProblemDetail | null>(null);
   const [logoutOpen, setLogoutOpen] = useState(false);
   const [logoutBusy, setLogoutBusy] = useState(false);
+  const [tickNow, setTickNow] = useState(() => Date.now());
+
+  useEffect(() => {
+    const id = setInterval(() => setTickNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, []);
 
   const loadStatus = useCallback(
     async (isManualRefresh = false) => {
@@ -221,20 +228,29 @@ export default function SystemStatusPage() {
                   </dl>
                 </section>
 
-                <section className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-5">
+                <section className="panel">
                   <h2 className="flex items-center gap-2 text-base font-semibold text-[var(--color-text)]">
                     <Server size={18} className="text-[var(--color-primary)]" />
                     Đồng hồ máy chủ (UTC ISO-8601)
                   </h2>
-                  <p className="font-mono-code mt-4 text-base font-semibold text-[var(--color-text)]">
-                    {status.serverTime}
+                  <p className="font-mono-code mt-2 text-base font-semibold text-[var(--color-text)]">
+                    {new Date(tickNow + offsetMs).toISOString()}
                   </p>
                   <p className="mt-1 text-xs text-[var(--color-text-muted)]">
                     Giờ Việt Nam:{' '}
-                    {new Date(status.serverTime).toLocaleString('vi-VN', {
+                    {new Date(tickNow + offsetMs).toLocaleString('vi-VN', {
                       timeZone: 'Asia/Ho_Chi_Minh',
                     })}
                   </p>
+                  <div className="mt-4 border-t border-[var(--color-border)] pt-3">
+                    <Link
+                      to="/admin/logs"
+                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--color-primary)] hover:underline"
+                    >
+                      <ScrollText size={14} aria-hidden="true" />
+                      Mở Nhật ký hoạt động (AuditLogs)
+                    </Link>
+                  </div>
                 </section>
               </div>
             </>

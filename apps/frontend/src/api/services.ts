@@ -2,6 +2,9 @@ import { apiClient, isMockMode } from './client';
 import { mockApi } from '../mocks/mockApi';
 import type {
   AssignmentDetailDto,
+  AssignmentFileDto,
+  AuditLogPageDto,
+  ClassMemberDto,
   ClassSummaryDto,
   Role,
   SubjectDto,
@@ -15,6 +18,22 @@ export interface CreateClassPayload {
   subjectId?: number;
   newSubjectName?: string;
   description?: string;
+}
+
+export interface UpsertAssignmentPayload {
+  title: string;
+  description: string;
+  dueAt: string;
+  lateUntil: string | null;
+  allowedExtensions: string[];
+}
+
+export interface AuditLogQuery {
+  page?: number;
+  size?: number;
+  action?: string;
+  from?: string;
+  to?: string;
 }
 
 export const authApi = {
@@ -76,6 +95,16 @@ export const classApi = {
     return data;
   },
 
+  async archive(user: UserDto, classId: number): Promise<ClassSummaryDto> {
+    if (isMockMode()) {
+      return mockApi.archiveClass(user, classId);
+    }
+    const { data } = await apiClient.patch<ClassSummaryDto>(
+      `/classes/${classId}/archive`,
+    );
+    return data;
+  },
+
   async join(user: UserDto, joinCode: string): Promise<ClassSummaryDto> {
     if (isMockMode()) {
       return mockApi.joinClass(user, joinCode);
@@ -84,6 +113,27 @@ export const classApi = {
       joinCode: joinCode.trim().toUpperCase(),
     });
     return data;
+  },
+
+  async listMembers(classId: number): Promise<ClassMemberDto[]> {
+    if (isMockMode()) {
+      return mockApi.listClassMembers(classId);
+    }
+    const { data } = await apiClient.get<ClassMemberDto[]>(
+      `/classes/${classId}/members`,
+    );
+    return data;
+  },
+
+  async removeMember(
+    user: UserDto,
+    classId: number,
+    studentId: number,
+  ): Promise<void> {
+    if (isMockMode()) {
+      return mockApi.removeClassMember(user, classId, studentId);
+    }
+    await apiClient.delete(`/classes/${classId}/members/${studentId}`);
   },
 };
 
@@ -106,6 +156,105 @@ export const assignmentApi = {
       `/assignments/${assignmentId}`,
     );
     return data;
+  },
+
+  async create(
+    user: UserDto,
+    classId: number,
+    payload: UpsertAssignmentPayload,
+  ): Promise<AssignmentDetailDto> {
+    if (isMockMode()) {
+      return mockApi.createAssignment(user, classId, payload);
+    }
+    const { data } = await apiClient.post<AssignmentDetailDto>(
+      `/classes/${classId}/assignments`,
+      payload,
+    );
+    return data;
+  },
+
+  async update(
+    user: UserDto,
+    assignmentId: number,
+    payload: UpsertAssignmentPayload,
+  ): Promise<AssignmentDetailDto> {
+    if (isMockMode()) {
+      return mockApi.updateAssignment(user, assignmentId, payload);
+    }
+    const { data } = await apiClient.put<AssignmentDetailDto>(
+      `/assignments/${assignmentId}`,
+      payload,
+    );
+    return data;
+  },
+
+  async publish(user: UserDto, assignmentId: number): Promise<AssignmentDetailDto> {
+    if (isMockMode()) {
+      return mockApi.publishAssignment(user, assignmentId);
+    }
+    const { data } = await apiClient.post<AssignmentDetailDto>(
+      `/assignments/${assignmentId}/publish`,
+    );
+    return data;
+  },
+
+  async lock(
+    user: UserDto,
+    assignmentId: number,
+    locked: boolean,
+  ): Promise<AssignmentDetailDto> {
+    if (isMockMode()) {
+      return mockApi.lockAssignment(user, assignmentId, locked);
+    }
+    const { data } = await apiClient.patch<AssignmentDetailDto>(
+      `/assignments/${assignmentId}/lock`,
+      { locked },
+    );
+    return data;
+  },
+
+  async archive(user: UserDto, assignmentId: number): Promise<AssignmentDetailDto> {
+    if (isMockMode()) {
+      return mockApi.archiveAssignment(user, assignmentId);
+    }
+    const { data } = await apiClient.patch<AssignmentDetailDto>(
+      `/assignments/${assignmentId}/archive`,
+    );
+    return data;
+  },
+
+  async uploadFiles(
+    assignmentId: number,
+    files: File[],
+    onProgress?: (percent: number) => void,
+  ): Promise<AssignmentFileDto[]> {
+    if (isMockMode()) {
+      return mockApi.uploadAssignmentFiles(assignmentId, files, onProgress);
+    }
+    const formData = new FormData();
+    for (const file of files) {
+      formData.append('files', file);
+    }
+    const { data } = await apiClient.post<AssignmentFileDto[]>(
+      `/assignments/${assignmentId}/files`,
+      formData,
+      {
+        headers: { 'Content-Type': 'multipart/form-data' },
+        onUploadProgress: (evt) => {
+          if (evt.total && evt.total > 0) {
+            onProgress?.(Math.min(100, Math.round((evt.loaded * 100) / evt.total)));
+          }
+        },
+      },
+    );
+    return data;
+  },
+
+  async deleteFile(assignmentId: number, fileId: number): Promise<void> {
+    if (isMockMode()) {
+      return mockApi.deleteAssignmentFile(assignmentId, fileId);
+    }
+    await apiClient.delete(`/assignments/${assignmentId}/files/${fileId}`);
   },
 };
 
@@ -159,6 +308,23 @@ export const systemApi = {
       return mockApi.getSystemStatus(user);
     }
     const { data } = await apiClient.get<SystemStatusDto>('/admin/system');
+    return data;
+  },
+};
+
+export const auditApi = {
+  async listLogs(user: UserDto, query: AuditLogQuery = {}): Promise<AuditLogPageDto> {
+    if (isMockMode()) {
+      return mockApi.listAuditLogs(user, query);
+    }
+    const params: Record<string, string | number> = {
+      page: query.page ?? 0,
+      size: query.size ?? 20,
+    };
+    if (query.action) params.action = query.action;
+    if (query.from) params.from = query.from;
+    if (query.to) params.to = query.to;
+    const { data } = await apiClient.get<AuditLogPageDto>('/admin/logs', { params });
     return data;
   },
 };

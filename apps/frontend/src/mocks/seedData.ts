@@ -87,6 +87,33 @@ export interface SystemStatusDto {
   serverTime: string;
 }
 
+export interface ClassMemberDto {
+  studentId: number;
+  studentCode: string;
+  fullName: string;
+  email: string | null;
+  status: 'ACTIVE' | 'REMOVED';
+  joinedAt?: string;
+  removedAt?: string | null;
+}
+
+export interface AuditLogDto {
+  logId: number;
+  actorId: number | null;
+  action: string;
+  targetType: string | null;
+  targetId: number | null;
+  ipAddress: string | null;
+  description: string | null;
+  createdAt: string;
+}
+
+export interface AuditLogPageDto {
+  content: AuditLogDto[];
+  totalElements: number;
+  totalPages: number;
+}
+
 export const mockUsers: Record<Role, UserDto> = {
   ADMIN: {
     userId: 1,

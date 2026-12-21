@@ -1,6 +1,7 @@
 import { BrowserRouter, Link, Route, Routes } from 'react-router-dom';
 import { isMockMode } from '../api/client';
 import { EmptyState } from '../components/ui-kit';
+import AuditLogsPage from '../features/admin/AuditLogsPage';
 import SystemStatusPage from '../features/admin/SystemStatusPage';
 import LoginPage from '../features/auth/LoginPage';
 import ClassesPage from '../features/classes/ClassesPage';
@@ -110,10 +111,7 @@ export function AppRouter() {
           path="/admin/logs"
           element={
             <PermissionGate allowedRoles={['ADMIN']}>
-              <AdminSectionPlaceholder
-                title="Nhật ký hoạt động (AuditLogs)"
-                description="Tra cứu nhật ký bảo mật và thao tác người dùng trong mạng LAN."
-              />
+              <AuditLogsPage />
             </PermissionGate>
           }
         />

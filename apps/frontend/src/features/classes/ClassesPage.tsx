@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
+  Archive,
   ArrowRight,
   BookOpen,
   Check,
@@ -67,6 +68,10 @@ export default function ClassesPage() {
   const [joinCode, setJoinCode] = useState('');
   const [joinBusy, setJoinBusy] = useState(false);
   const [joinError, setJoinError] = useState<ApiProblemDetail | null>(null);
+
+  // Hop thoai xac nhan luu tru lop (TEACHER / ADMIN)
+  const [archiveTarget, setArchiveTarget] = useState<ClassSummaryDto | null>(null);
+  const [archiveBusy, setArchiveBusy] = useState(false);
 
   // Hop thoai xac nhan dang xuat
   const [logoutOpen, setLogoutOpen] = useState(false);
@@ -183,6 +188,24 @@ export default function ClassesPage() {
       setJoinError(parseProblemDetail(err));
     } finally {
       setJoinBusy(false);
+    }
+  };
+
+  const handleConfirmArchive = async () => {
+    if (!archiveTarget) return;
+    setArchiveBusy(true);
+    setError(null);
+    try {
+      const updated = await classApi.archive(user, archiveTarget.classId);
+      setClasses((prev) =>
+        prev.map((c) => (c.classId === updated.classId ? updated : c)),
+      );
+      setArchiveTarget(null);
+    } catch (err) {
+      setError(parseProblemDetail(err));
+      setArchiveTarget(null);
+    } finally {
+      setArchiveBusy(false);
     }
   };
 
@@ -384,18 +407,32 @@ export default function ClassesPage() {
                   )}
                 </div>
 
-                <div className="mt-4 flex items-center justify-between border-t border-[var(--color-border)] pt-3">
+                <div className="mt-4 flex items-center justify-between gap-2 border-t border-[var(--color-border)] pt-3">
                   <span className="inline-flex items-center gap-1.5 text-xs text-[var(--color-text-muted)]">
                     <Users size={15} aria-hidden="true" />
                     {cls.memberCount} sinh viên
                   </span>
-                  <Link
-                    to={`/classes/${cls.classId}`}
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--color-primary)] hover:text-[var(--color-primary-hover)]"
-                  >
-                    Mở lớp học
-                    <ArrowRight size={14} aria-hidden="true" />
-                  </Link>
+                  <div className="flex items-center gap-2">
+                    {!isStudent && cls.status === 'ACTIVE' && (
+                      <button
+                        type="button"
+                        onClick={() => setArchiveTarget(cls)}
+                        aria-label={`Lưu trữ lớp ${cls.className}`}
+                        title="Lưu trữ lớp học"
+                        className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-[var(--color-text-muted)] hover:bg-amber-50 hover:text-[var(--color-warning-text)]"
+                      >
+                        <Archive size={13} aria-hidden="true" />
+                        Lưu trữ
+                      </button>
+                    )}
+                    <Link
+                      to={`/classes/${cls.classId}`}
+                      className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--color-primary)] hover:text-[var(--color-primary-hover)]"
+                    >
+                      Mở lớp học
+                      <ArrowRight size={14} aria-hidden="true" />
+                    </Link>
+                  </div>
                 </div>
               </article>
             ))}
@@ -635,6 +672,18 @@ export default function ClassesPage() {
           </div>
         </form>
       </dialog>
+
+      <ConfirmDialog
+        open={archiveTarget !== null}
+        title="Lưu trữ lớp học này?"
+        description={`Lớp "${archiveTarget?.className ?? ''}" sẽ chuyển sang trạng thái ARCHIVED, ngừng nhận thành viên mới và bài nộp mới.`}
+        details="Toàn bộ bài tập, lịch sử nộp bài và bảng điểm cũ của lớp vẫn được giữ nguyên để tra cứu và xuất dữ liệu."
+        confirmLabel="Lưu trữ lớp"
+        tone="warning"
+        loading={archiveBusy}
+        onConfirm={handleConfirmArchive}
+        onCancel={() => setArchiveTarget(null)}
+      />
 
       <ConfirmDialog
         open={logoutOpen}
