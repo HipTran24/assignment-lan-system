@@ -1,0 +1,527 @@
+.grading {
+  --gap: var(--space-16);
+  color: var(--color-text);
+}
+.grading .return-list,
+.grading-header,
+.grading-icon,
+.grading-meta,
+.grade-buttons,
+.grade-buttons button,
+.grading-stats button,
+.grading-filters,
+.grading-filters label,
+.student-name,
+.grade-table footer,
+.grade-table nav,
+.grade-table nav button,
+.grade-drawer header,
+.grade-modal header,
+.grade-file,
+.grade-file a,
+.grade-file button,
+.grade-note,
+.grade-label,
+.version-time,
+.ask-revision,
+.score-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.grading .return-list {
+  width: fit-content;
+}
+.grading-header {
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.grading-icon {
+  width: 52px;
+  height: 52px;
+  justify-content: center;
+  flex: none;
+  color: var(--navy);
+  background: var(--color-primary-soft);
+  border-radius: 12px;
+}
+.grading-header p {
+  font-size: 15px;
+  margin: 3px 0 6px;
+}
+.grading-meta {
+  color: var(--muted);
+  font-size: 13px;
+  flex-wrap: wrap;
+}
+.grading-meta i {
+  height: 14px;
+  border-left: 1px solid var(--line);
+  margin: 0 4px;
+}
+.grading-header .grade-buttons {
+  margin-left: auto;
+}
+.grade-buttons button {
+  justify-content: center;
+  border-radius: 10px;
+  height: 40px;
+  font-size: 14px;
+  font-weight: 600;
+  padding: 0 15px;
+  white-space: nowrap;
+}
+.grade-buttons button:not(.primary) {
+  background: white;
+  border: 1px solid var(--color-border-strong);
+  color: var(--navy);
+}
+.grade-buttons button:not(.primary):hover {
+  background: var(--color-control-hover);
+}
+.grade-buttons button.primary {
+  width: auto;
+  margin: 0;
+}
+.grading-stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--gap);
+  margin: var(--gap) 0;
+}
+.grading-stats .stat {
+  padding: 16px;
+  gap: 12px;
+  text-align: left;
+  font-size: 13px;
+  color: var(--muted);
+  min-height: 88px;
+}
+.grading-stats .stat:hover,
+.grading-stats .stat[aria-pressed='true'] {
+  border-color: #9cb1cb;
+}
+.stat strong {
+  display: block;
+  font-size: 24px;
+  color: var(--color-text);
+  line-height: 1.25;
+  margin-top: 3px;
+}
+.stat .grading-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+}
+.sent .grading-icon {
+  background: var(--color-success-soft);
+  color: var(--color-success);
+}
+.missing .grading-icon {
+  background: var(--color-warning-soft);
+  color: var(--color-warning);
+}
+.graded .grading-icon {
+  background: #eff6ff;
+  color: #1d4ed8;
+}
+.grading-filters {
+  gap: 12px;
+  margin: var(--gap) 0;
+}
+.grading-filters label,
+.score-field,
+.grading textarea,
+.grade-modal input {
+  border-radius: 9px;
+  border: 1px solid var(--color-border-strong);
+  background: white;
+  min-height: 40px;
+  padding: 0 12px;
+  color: var(--muted);
+}
+.grading-filters label {
+  flex: 1;
+  min-width: 0;
+}
+.grading-filters input,
+.score-field input {
+  min-width: 0;
+  width: 100%;
+  outline: none !important;
+}
+.grading-filters input::placeholder,
+.grading textarea::placeholder {
+  color: var(--color-icon);
+}
+.grading-filters label:focus-within,
+.score-field:focus-within {
+  outline: 2px solid var(--navy);
+}
+.grading-filters .choice {
+  width: 182px;
+}
+.grade-table.panel {
+  padding: 0;
+  overflow: hidden;
+}
+.grade-row {
+  display: grid;
+  grid-template-columns: minmax(0, 29fr) 11fr 19fr 18fr 19fr 16px;
+  width: 100%;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 20px;
+  text-align: left;
+  font-size: 14px;
+}
+.grade-labels {
+  color: var(--muted);
+  font-weight: 600;
+  font-size: 13px;
+  background: var(--color-bg);
+}
+button.grade-row,
+.grade-table footer {
+  border-top: 1px solid var(--line);
+}
+button.grade-row {
+  min-height: 68px;
+}
+button.grade-row:hover,
+button.grade-row[data-selected='true'] {
+  background: #f1f6fc;
+}
+button.grade-row:focus-visible {
+  outline-offset: -3px;
+}
+.grade-row > svg {
+  color: var(--color-icon);
+}
+.student-name {
+  gap: 10px;
+  overflow-wrap: anywhere;
+}
+.student-name .avatar {
+  width: 32px;
+  height: 32px;
+  background: var(--tint, var(--color-primary-soft));
+  color: var(--accent, var(--navy));
+  font-size: 12px;
+  flex: none;
+}
+.grade-row small {
+  margin-top: 3px;
+}
+.grade-row .neutral {
+  background: #f1f5f9;
+  color: var(--muted);
+}
+.grade-row .PUBLISHED {
+  color: var(--color-success);
+}
+.grade-row .DRAFT {
+  color: var(--color-warning);
+}
+.grade-table footer {
+  padding: 12px 20px;
+  font-size: 13px;
+  justify-content: space-between;
+  color: var(--muted);
+  flex-wrap: wrap;
+}
+.grade-table nav {
+  gap: 3px;
+}
+.grade-table nav button {
+  height: 32px;
+  width: 32px;
+  justify-content: center;
+  border-radius: 8px;
+}
+.grade-table nav button:hover,
+.grade-table nav [aria-current] {
+  background: var(--color-nav-active);
+  color: var(--navy);
+  font-weight: 650;
+}
+html:has(.grade-drawer[open]) {
+  overflow: hidden;
+}
+.grade-drawer {
+  position: fixed;
+  inset: 0 0 0 auto;
+  width: min(480px, 100vw);
+  height: 100dvh;
+  max-width: 100vw;
+  max-height: 100dvh;
+  border: 0;
+  margin: 0;
+  overflow: hidden;
+  color: var(--color-text);
+  background: white;
+  box-shadow: -10px 0 36px #0f294222;
+  font-size: 14px;
+}
+.grade-drawer[open] {
+  display: flex;
+  flex-direction: column;
+}
+.grade-drawer::backdrop,
+.grade-modal::backdrop {
+  background: var(--color-overlay);
+  backdrop-filter: blur(2px);
+}
+.grade-drawer > header,
+.grade-drawer > footer {
+  padding: 16px 24px;
+  flex: none;
+}
+.grade-drawer > header {
+  border-bottom: 1px solid var(--line);
+}
+.grade-drawer header,
+.grade-label,
+.version-time,
+.grade-note {
+  justify-content: space-between;
+}
+.grade-drawer h2,
+.grade-modal header h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+}
+.grade-drawer header button {
+  padding: 6px;
+}
+.grade-drawer header p,
+.grade-body p {
+  font-size: 13px;
+}
+.grade-body {
+  padding: 18px 24px;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.grade-body .avatar {
+  height: 40px;
+  width: 40px;
+  font-size: 14px;
+}
+.grade-body h3,
+.grading label:not(.grading-filters label) {
+  display: block;
+  margin: 14px 0 8px;
+  font-weight: 600;
+}
+.grade-body .grade-label label {
+  margin: 0;
+}
+.grade-label {
+  margin-bottom: 8px;
+}
+.grade-body .choice {
+  width: 100%;
+}
+.version-time {
+  margin-top: 10px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.grade-file {
+  padding: 8px 10px;
+  font-size: 13px;
+  gap: 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  margin-bottom: 8px;
+  overflow-wrap: anywhere;
+}
+.grade-file > b {
+  font-size: 11px;
+  color: var(--color-danger);
+  background: var(--color-danger-soft);
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  min-width: 38px;
+  height: 36px;
+}
+.grade-file > b[data-ext='zip'] {
+  color: var(--color-warning);
+  background: var(--color-warning-soft);
+}
+.grade-file div:last-child {
+  margin-left: auto;
+  display: grid;
+}
+.grade-file code {
+  color: var(--muted);
+  font-size: 12px;
+}
+.grade-file a,
+.grade-file button {
+  color: var(--navy);
+  justify-content: center;
+  width: 30px;
+  height: 28px;
+  border-radius: 6px;
+}
+.grade-file a:hover,
+.grade-file button:hover {
+  background: var(--color-nav-active);
+}
+.grade-body small {
+  overflow-wrap: anywhere;
+}
+.score-field input {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--color-text);
+}
+.score-field span {
+  white-space: nowrap;
+}
+.grading textarea,
+.grade-modal input {
+  display: block;
+  width: 100%;
+  resize: vertical;
+  padding: 10px;
+  color: var(--color-text);
+  font-weight: 400;
+  margin-top: 6px;
+}
+.grading [role='alert'] {
+  color: var(--color-danger);
+  margin: 6px 0;
+}
+.grading .ask-revision {
+  font-size: 13px;
+  color: var(--navy);
+  margin-top: 14px;
+  font-weight: 600;
+  padding: 6px 0;
+}
+.grade-drawer > footer {
+  border-top: 1px solid var(--line);
+  background: white;
+}
+.grade-drawer > footer .grade-buttons {
+  margin-top: 8px;
+}
+.grade-drawer > footer .grade-buttons button {
+  flex: 1;
+}
+.grade-drawer > footer [role='status'] {
+  color: var(--color-success);
+}
+.grade-modal {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(440px, 94vw);
+  max-height: 92dvh;
+  overflow: auto;
+  color: var(--color-text);
+}
+.grade-modal:has(input) {
+  width: min(480px, 94vw);
+}
+.grade-modal header {
+  margin-bottom: 12px;
+}
+.grade-modal .grade-buttons {
+  margin-top: 20px;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+.grade-note {
+  background: var(--color-primary-soft);
+  border-radius: 10px;
+  color: var(--navy);
+  margin: 14px 0;
+  padding: 14px;
+}
+.no-work {
+  text-align: center;
+  padding: 48px 0;
+}
+.no-work svg {
+  margin: auto;
+  color: var(--color-icon);
+}
+main:has(.grading) .tools {
+  position: relative;
+  inset: auto;
+  width: fit-content;
+  margin: 16px 0 0 auto;
+}
+main:has(.grading) {
+  display: flex;
+  flex-direction: column;
+}
+main:has(.grading) .tools {
+  order: 2;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .grade-drawer[open] {
+    animation: slide-in 0.18s ease-out;
+  }
+}
+@media (max-width: 1150px) {
+  .grading-header .grade-buttons button {
+    padding: 0 10px;
+  }
+  .grading-stats {
+    gap: 10px;
+  }
+  .grading-stats .stat {
+    padding: 12px;
+    gap: 8px;
+  }
+  .grade-row {
+    font-size: 13px;
+    padding: 10px 12px;
+    gap: 6px;
+  }
+  .grading-header {
+    gap: 10px;
+  }
+}
+@media (max-width: 760px) {
+  .grading-stats {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .grading-filters {
+    flex-wrap: wrap;
+  }
+  .grading-filters label {
+    flex-basis: 100%;
+  }
+  .grading-filters .choice {
+    flex: 1;
+  }
+  .grade-labels,
+  .grade-row > svg {
+    display: none;
+  }
+  .grade-row {
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .student-name {
+    grid-column: 1/-1;
+  }
+  .grading-header .grade-buttons {
+    margin-left: 0;
+  }
+  .grade-body,
+  .grade-drawer > footer,
+  .grade-drawer > header {
+    padding: 14px;
+  }
+}
