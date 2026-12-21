@@ -38,6 +38,8 @@ spring:
     open-in-view: false # Bat buoc: khong giu DB connection luc stream file/JSON
     hibernate:
       ddl-auto: validate
+      naming:
+        physical-strategy: org.hibernate.boot.model.naming.PhysicalNamingStrategyStandardImpl
     properties:
       hibernate:
         jdbc:
