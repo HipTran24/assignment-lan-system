@@ -137,9 +137,9 @@ export default function Lists({
               <h2>
                 <Link
                   to={
-                    '/assignments?class=' +
+                    '/classes/' +
                     c.classId +
-                    '&role=' +
+                    '?role=' +
                     (student ? 'STUDENT' : 'TEACHER')
                   }
                 >

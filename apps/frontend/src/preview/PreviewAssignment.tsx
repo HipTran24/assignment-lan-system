@@ -1,3 +1,4 @@
+import { previewAttempts } from './PreviewSubmissions';
 import { useEffect, useState } from 'react';
 import type { AssignmentDetailDto } from '../mocks';
 import AssignmentDetail from '../features/assignments/AssignmentDetail';
@@ -39,7 +40,10 @@ export default function PreviewAssignment({
 
   const items =
     student && submitted
-      ? withSamples(attempts[a.assignmentId] ?? [], a.assignmentId)
+      ? previewAttempts(
+          a.assignmentId,
+          withSamples(attempts[a.assignmentId] ?? [], a.assignmentId),
+        )
       : [];
   return (
     <AssignmentDetail

@@ -735,3 +735,23 @@ html:has(.history[open]) {
     right: 10px;
   }
 }
+
+/* Keep unbroken names within their cards and the fixed-height top bar. */
+.shell :is(.detail, .class-detail, .grading, .grade-drawer, .profile .panel, .course-label) {
+  overflow-wrap: anywhere;
+}
+.top .crumb,
+.top .profile {
+  min-width: 0;
+}
+.top .crumb strong,
+.profile summary span:not(.avatar) {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.top .crumb a,
+.profile summary .avatar,
+.top svg {
+  flex-shrink: 0;
+}

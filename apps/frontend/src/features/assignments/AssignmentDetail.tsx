@@ -168,6 +168,7 @@ export default function AssignmentDetail({
   late,
   closed,
   countdown,
+  backToClass,
   renderUpload,
 }: {
   assignment: AssignmentDetailDto;
@@ -177,7 +178,8 @@ export default function AssignmentDetail({
   late: boolean;
   closed: boolean;
   countdown: ReactNode;
-  renderUpload: (onDismiss?: () => void) => ReactNode;
+  backToClass?: string;
+  renderUpload?: (onDismiss?: () => void) => ReactNode;
 }) {
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -191,17 +193,29 @@ export default function AssignmentDetail({
       document.getElementById('resources')?.scrollIntoView();
     else if (hash === '#assignment') window.scrollTo(0, 0);
   }, [hash]);
+  const params = new URLSearchParams(search);
+  const fromClass =
+    !!backToClass || params.get('fromClass') === String(a.classId);
+  const back =
+    backToClass ??
+    (fromClass
+      ? '/classes/' +
+        a.classId +
+        '?role=' +
+        (student ? 'STUDENT' : 'TEACHER') +
+        (params.has('archived') ? '&state=archived' : '')
+      : '/assignments' + search);
   const latest = items[0];
   const grade = latest?.grade?.status === 'PUBLISHED' ? latest.grade : null;
 
   const [heading, ...subtitle] = a.title.split(' — ');
 
   const dismiss = () => setEditing(false);
-  const uploader = renderUpload(latest ? dismiss : undefined);
+  const uploader = renderUpload?.(latest ? dismiss : undefined);
   return (
     <article className="detail">
-      <Link className="return-list" to={'/assignments' + search}>
-        ← Quay lại danh sách
+      <Link className="return-list" to={back}>
+        {fromClass ? '← Quay lại lớp học' : '← Quay lại danh sách'}
       </Link>
       <header className="panel overview">
         <div className="assignment-icon">
@@ -209,13 +223,17 @@ export default function AssignmentDetail({
         </div>
         <h1>{heading}</h1>
         <StatusBadge tone={closed ? 'red' : late ? 'amber' : 'green'}>
-          {a.isLocked
-            ? 'Đã khóa'
-            : closed
-              ? 'Đã đóng'
-              : late
-                ? 'Nhận bài trễ'
-                : 'Còn hạn'}
+          {a.status === 'DRAFT'
+            ? 'Bản nháp'
+            : a.status === 'ARCHIVED'
+              ? 'Đã lưu trữ'
+              : a.isLocked
+                ? 'Đã khóa'
+                : closed
+                  ? 'Đã đóng'
+                  : late
+                    ? 'Nhận bài trễ'
+                    : 'Còn hạn'}
         </StatusBadge>
         <div className="topic">{subtitle.join(' — ')}</div>
         <div className="facts">
@@ -349,7 +367,11 @@ export default function AssignmentDetail({
               </>
             )}
             {!closed &&
-              (latest ? (
+              (!renderUpload ? (
+                <small role="status">
+                  Chức năng nộp tệp đang chờ tích hợp.
+                </small>
+              ) : latest ? (
                 <button
                   className="primary"
                   aria-haspopup="dialog"
@@ -374,7 +396,13 @@ export default function AssignmentDetail({
           </section>
         ) : (
           <StatCard title="Thông tin lớp">
-            <StatusBadge tone="blue">Đã công bố</StatusBadge>
+            <StatusBadge tone="blue">
+              {a.status === 'DRAFT'
+                ? 'Bản nháp'
+                : a.status === 'ARCHIVED'
+                  ? 'Đã lưu trữ'
+                  : 'Đã công bố'}
+            </StatusBadge>
             <h3>{course?.teacherName}</h3>
             <p>{course?.memberCount} sinh viên</p>
             <h3>Định dạng được phép</h3>

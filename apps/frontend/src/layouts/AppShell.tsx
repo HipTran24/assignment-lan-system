@@ -1,6 +1,9 @@
-import { useState, type ReactNode } from 'react';
+import { Fragment, useState, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import {
+  Users,
+  ScrollText,
+  Activity,
   GraduationCap,
   PanelLeft,
   BookOpen,
@@ -16,6 +19,12 @@ import {
 import '../styles/assignment.css';
 import { type UserDto } from '../mocks';
 
+const adminPages = [
+  { path: '/admin/users', label: 'Tài khoản', Icon: Users },
+  { path: '/admin/subjects', label: 'Môn học', Icon: BookOpen },
+  { path: '/admin/logs', label: 'Nhật ký hệ thống', Icon: ScrollText },
+  { path: '/admin/system', label: 'Trạng thái hệ thống', Icon: Activity },
+];
 const roles = {
   STUDENT: 'Sinh viên',
   TEACHER: 'Giảng viên',
@@ -45,6 +54,11 @@ export default function AppShell({
   const [compact, setCompact] = useState(false);
   const [menu, setMenu] = useState(false);
   const { pathname, hash, search } = useLocation();
+  const grading = pathname.endsWith('/submissions');
+  const selectedCourse = courses.find(
+    (c) =>
+      pathname === '/classes/' + c.classId || (grading && c === courses[0]),
+  );
   const admin = user.role === 'ADMIN';
   const student = user.role === 'STUDENT';
   const page =
@@ -54,14 +68,16 @@ export default function AppShell({
       ? 'history'
       : pathname === '/classes'
         ? 'course'
-        : 'assignment';
+        : grading || pathname.startsWith('/classes/')
+          ? 'class-detail'
+          : 'assignment';
 
   const entries = [
     { id: 'course', label: 'Lớp học', Icon: BookOpen },
     { id: 'assignment', label: 'Bài tập', Icon: ClipboardList },
     ...(student
       ? [{ id: 'history', label: 'Lịch sử nộp', Icon: History }]
-      : current
+      : current && !grading
         ? [{ id: 'resources', label: 'Tệp đề', Icon: Files }]
         : []),
   ];
@@ -99,7 +115,28 @@ export default function AppShell({
         </div>
         <nav aria-label="Điều hướng chính" onClick={() => setMenu(false)}>
           {admin ? (
-            <p>Quản trị viên</p>
+            <>
+              {['Quản lý', 'Hệ thống'].map((group, i) => (
+                <Fragment key={group}>
+                  {i === 1 && <hr />}
+                  <small>{group}</small>
+                  {adminPages
+                    .slice(i * 2, i * 2 + 2)
+                    .map(({ path, label, Icon }) => (
+                      <Link
+                        key={path}
+                        to={path}
+                        aria-label={label}
+                        title={label}
+                        aria-current={pathname === path ? 'page' : undefined}
+                      >
+                        <Icon size={18} />
+                        <span>{label}</span>
+                      </Link>
+                    ))}
+                </Fragment>
+              ))}
+            </>
           ) : (
             <>
               {entries.map(({ id, label, Icon }) => (
@@ -132,13 +169,8 @@ export default function AppShell({
                   className={'course-label c' + c.classId}
                   key={c.classId}
                   title={c.className}
-                  to={
-                    '/assignments' +
-                    roleQuery +
-                    (roleQuery ? '&' : '?') +
-                    'class=' +
-                    c.classId
-                  }
+                  aria-current={selectedCourse === c ? 'page' : undefined}
+                  to={'/classes/' + c.classId + roleQuery}
                 >
                   <i />
                   <span>{c.subjectName}</span>
@@ -150,9 +182,29 @@ export default function AppShell({
       </aside>
       <div className="min-w-0">
         <header className="top">
-          {!admin && (
+          {admin ? (
             <div className="crumb">
-              {pathname === '/classes' ? (
+              <Link to="/admin/users">Quản trị</Link>
+              <ChevronRight />
+              <strong>
+                {adminPages.find((p) => p.path === pathname)?.label}
+              </strong>
+            </div>
+          ) : (
+            <div className="crumb">
+              {selectedCourse ? (
+                <>
+                  <Link to={'/classes' + roleQuery}>Lớp học</Link>
+                  <ChevronRight />
+                  <strong>{selectedCourse.subjectName}</strong>
+                  {grading && (
+                    <>
+                      <ChevronRight />
+                      <strong>Quản lý bài nộp</strong>
+                    </>
+                  )}
+                </>
+              ) : pathname === '/classes' ? (
                 <strong>Lớp học</strong>
               ) : (
                 <>
@@ -169,7 +221,11 @@ export default function AppShell({
           )}
           <span
             role="status"
-            title="Trạng thái LAN mô phỏng"
+            title={
+              roleQuery
+                ? 'Trạng thái LAN mô phỏng'
+                : 'Trạng thái mạng của trình duyệt'
+            }
             className={'lan ' + connection}
           >
             <Network size={15} />

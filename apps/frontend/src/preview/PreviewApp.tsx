@@ -1,3 +1,6 @@
+import Admin from './admin/Admin';
+import { useNavigate } from 'react-router-dom';
+import PreviewSubmissions from './PreviewSubmissions';
 import { useState, type ReactNode } from 'react';
 import { SlidersHorizontal, X } from 'lucide-react';
 import Dropdown from '../components/ui-kit/Dropdown';
@@ -14,6 +17,7 @@ import { mockAssignmentDetail as seed, mockUsers, type Role } from '../mocks';
 import PreviewAssignment from './PreviewAssignment';
 import AppShell from '../layouts/AppShell';
 import { EmptyState, LoadingSkeleton } from '../components/ui-kit';
+import PreviewClass from './PreviewClass';
 import Lists from './Lists';
 import { assignments, courses } from './catalog';
 
@@ -85,9 +89,12 @@ export function PreviewTools({ children }: { children: ReactNode }) {
 
 function Preview() {
   const { pathname } = useLocation();
-  const { assignmentId } = useParams();
+  const grading = pathname.endsWith('/submissions');
+  const { assignmentId, classId } = useParams();
   const [params, setParams] = useSearchParams();
-  const selected = params.get('role') ?? '';
+  const navigate = useNavigate();
+  const adminPage = pathname.startsWith('/admin/');
+  const selected = adminPage ? 'ADMIN' : (params.get('role') ?? '');
   const role: Role =
     selected === 'TEACHER' || selected === 'ADMIN' ? selected : 'STUDENT';
   const state = params.get('state') ?? '';
@@ -100,13 +107,25 @@ function Preview() {
   const reset = () => setParams({ role });
   const connection =
     scenario === 'offline' || scenario === 'connecting' ? scenario : 'normal';
+  if (role === 'ADMIN' && !adminPage)
+    return <Navigate replace to="/admin/users" />;
   function content() {
-    if (role === 'ADMIN')
+    if (grading && role !== 'TEACHER')
       return (
-        <EmptyState>
-          Quản trị viên quản lý tài khoản và môn học. Chọn vai trò sinh viên
-          hoặc giảng viên để xem bài tập.
-        </EmptyState>
+        <div className="panel" role="alert">
+          403 · Chỉ giảng viên phụ trách lớp được xem bài nộp.
+        </div>
+      );
+    if (role === 'ADMIN') return <Admin state={state} reset={reset} />;
+    if (classId)
+      return (
+        <PreviewClass
+          key={classId + role}
+          id={Number(classId)}
+          teacher={role === 'TEACHER'}
+          state={state}
+          retry={reset}
+        />
       );
     if (!assignmentId)
       return (
@@ -124,7 +143,13 @@ function Preview() {
       );
     if (scenario === 'loading' || scenario === 'connecting')
       return <LoadingSkeleton />;
-    if (scenario === 'empty')
+    if (grading && assignment.classId !== courses[0].classId)
+      return (
+        <div className="panel" role="alert">
+          403 · Bạn không phụ trách lớp này.
+        </div>
+      );
+    if (!grading && scenario === 'empty')
       return <EmptyState>Chưa có bài tập trong lớp.</EmptyState>;
     if (scenario === 'error' || scenario === 'offline')
       return (
@@ -139,7 +164,13 @@ function Preview() {
           </button>
         </div>
       );
-    return (
+    return grading ? (
+      <PreviewSubmissions
+        key={assignmentId + scenario}
+        assignment={assignment}
+        empty={scenario === 'empty'}
+      />
+    ) : (
       <PreviewAssignment
         key={role + scenario + assignmentId}
         student={role === 'STUDENT'}
@@ -165,18 +196,51 @@ function Preview() {
             label="Vai trò mẫu"
             value={role}
             options={roles}
-            onChange={(role) => setParams({ role })}
+            onChange={(role) =>
+              adminPage && role !== 'ADMIN'
+                ? navigate('/classes?role=' + role)
+                : setParams({ role })
+            }
           />
         </div>
-        {assignmentId && role !== 'ADMIN' && (
+        {adminPage && (
           <div>
             Tình huống
             <Dropdown
               label="Tình huống"
-              value={scenario}
+              value={state || 'normal'}
+              options={{
+                normal: 'Bình thường',
+                loading: 'Đang tải',
+                empty: 'Không có dữ liệu',
+                error: 'Lỗi tải dữ liệu',
+                offline: 'Mất kết nối',
+              }}
+              onChange={(state) => setParams({ state })}
+            />
+          </div>
+        )}
+        {(assignmentId || classId) && role !== 'ADMIN' && (
+          <div>
+            Tình huống
+            <Dropdown
+              label="Tình huống"
+              value={classId ? state || 'normal' : scenario}
               options={Object.fromEntries(
-                Object.entries(scenarios).filter(
-                  ([id]) => role === 'STUDENT' || id !== 'new',
+                Object.entries(
+                  classId
+                    ? {
+                        ...scenarios,
+                        archived: 'Đã lưu trữ',
+                        forbidden: 'Không có quyền',
+                      }
+                    : scenarios,
+                ).filter(([id]) =>
+                  grading
+                    ? !['new', 'locked'].includes(id)
+                    : classId
+                      ? !['new', 'locked'].includes(id)
+                      : role === 'STUDENT' || id !== 'new',
                 ),
               )}
               onChange={(state) => setParams({ role, state })}
@@ -193,8 +257,15 @@ export default function PreviewApp() {
     <BrowserRouter>
       <Routes>
         <Route path="/" element={<Navigate replace to="/classes" />} />
+        <Route path="/admin" element={<Navigate replace to="/admin/users" />} />
+        <Route path="/admin/:page" element={<Preview />} />
         <Route path="/assignments" element={<Preview />} />
+        <Route path="/classes/:classId" element={<Preview />} />
         <Route path="/classes" element={<Preview />} />
+        <Route
+          path="/assignments/:assignmentId/submissions"
+          element={<Preview />}
+        />
         <Route path="/assignments/:assignmentId" element={<Preview />} />
         <Route
           path="*"
