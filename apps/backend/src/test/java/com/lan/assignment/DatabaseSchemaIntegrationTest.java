@@ -3,12 +3,16 @@ package com.lan.assignment;
 import com.lan.assignment.assignment.entity.Assignment;
 import com.lan.assignment.assignment.entity.AssignmentStatus;
 import com.lan.assignment.assignment.repository.AssignmentRepository;
+import com.lan.assignment.audit.dto.AuditLogPageDto;
+import com.lan.assignment.audit.service.AuditService;
 import com.lan.assignment.classroom.entity.Classroom;
 import com.lan.assignment.classroom.entity.MemberStatus;
 import com.lan.assignment.classroom.repository.ClassMemberRepository;
 import com.lan.assignment.classroom.repository.ClassroomRepository;
+import com.lan.assignment.subject.dto.SubjectDto;
 import com.lan.assignment.subject.entity.Subject;
 import com.lan.assignment.subject.repository.SubjectRepository;
+import com.lan.assignment.subject.service.SubjectService;
 import com.lan.assignment.user.entity.UserRole;
 import com.lan.assignment.user.repository.UserRepository;
 import org.junit.jupiter.api.Test;
@@ -17,6 +21,8 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
 
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -48,6 +54,12 @@ class DatabaseSchemaIntegrationTest {
 
     @Autowired
     private AssignmentRepository assignmentRepository;
+
+    @Autowired
+    private SubjectService subjectService;
+
+    @Autowired
+    private AuditService auditService;
 
     @Test
     void schemaAndSeedDataShouldMatchExpectations() {
@@ -96,5 +108,25 @@ class DatabaseSchemaIntegrationTest {
         assertThatThrownBy(() -> jdbcTemplate.execute("UPDATE AuditLogs SET Action = 'TEST' WHERE LogId = -1"))
                 .isInstanceOf(DataAccessException.class)
                 .hasStackTraceContaining("UPDATE command denied");
+    }
+
+    @Test
+    void subjectAndAuditLogQueriesShouldWorkAgainstRealMysql() {
+        List<SubjectDto> subjects = subjectService.listAllSubjects();
+        assertThat(subjects).extracting(SubjectDto::subjectName)
+                .contains("Lập trình Mạng máy tính", "Toán", "Toan");
+
+        // Ghi 1 ban ghi AuditLog (app_user duoc INSERT) va kiem chung truy van loc tren MySQL 8.0 that
+        Instant before = Instant.now().minus(1, ChronoUnit.MINUTES);
+        auditService.log(1L, "HEALTH_CHECK", "SYSTEM", null, "127.0.0.1", "Kiem thu truy van AuditLogs");
+        Instant after = Instant.now().plus(1, ChronoUnit.MINUTES);
+
+        AuditLogPageDto allPage = auditService.searchLogs(null, null, null, 0, 20);
+        assertThat(allPage.totalElements()).isGreaterThanOrEqualTo(1);
+
+        AuditLogPageDto filtered = auditService.searchLogs("HEALTH_CHECK", before, after, 0, 10);
+        assertThat(filtered.content()).isNotEmpty();
+        assertThat(filtered.content().get(0).action()).isEqualTo("HEALTH_CHECK");
+        assertThat(filtered.content().get(0).ipAddress()).isEqualTo("127.0.0.1");
     }
 }

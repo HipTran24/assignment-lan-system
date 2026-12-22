@@ -1,14 +1,23 @@
 package com.lan.assignment.audit.service;
 
+import com.lan.assignment.audit.dto.AuditLogDto;
+import com.lan.assignment.audit.dto.AuditLogPageDto;
 import com.lan.assignment.audit.entity.AuditLog;
 import com.lan.assignment.audit.repository.AuditLogRepository;
+import com.lan.assignment.common.error.ApiException;
 import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.context.request.RequestAttributes;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
+
+import java.time.Instant;
+import java.util.List;
 
 /**
  * Helper service ghi nhat ky AuditLogs doc lap (REQUIRES_NEW) de ca cac su kien
@@ -78,6 +87,39 @@ public class AuditService {
             String description
     ) {
         return log(actorId, action, targetType, targetId, resolveCurrentClientIp(), description);
+    }
+
+    @Transactional(readOnly = true)
+    public AuditLogPageDto searchLogs(
+            String action,
+            Instant from,
+            Instant to,
+            int page,
+            int size
+    ) {
+        if (page < 0) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_PAGINATION", "Tham số 'page' phải >= 0.");
+        }
+        if (size < 1 || size > 100) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_PAGINATION", "Tham số 'size' phải trong khoảng 1..100.");
+        }
+        if (from != null && to != null && from.isAfter(to)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_DATE_RANGE", "Tham số 'from' không được lớn hơn 'to'.");
+        }
+
+        String normalizedAction = (action == null || action.isBlank()) ? null : action.trim();
+        Page<AuditLog> result = auditLogRepository.searchLogs(normalizedAction, from, to, PageRequest.of(page, size));
+        List<AuditLogDto> content = result.getContent().stream()
+                .map(AuditLogDto::from)
+                .toList();
+
+        return new AuditLogPageDto(
+                content,
+                result.getTotalElements(),
+                result.getTotalPages(),
+                result.getNumber(),
+                result.getSize()
+        );
     }
 
     @Transactional(propagation = Propagation.REQUIRES_NEW)
