@@ -27,7 +27,7 @@ async function load(id: number, signal: AbortSignal) {
       studentId,
       studentCode: student.studentCode,
       fullName: student.fullName,
-      submissions: attempts(item.submissions ?? item.attempts),
+      submissions: attempts(item.history ?? item.submissions ?? item.attempts),
     };
   });
   return { ...data, rows };

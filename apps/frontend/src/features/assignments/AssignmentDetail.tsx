@@ -137,7 +137,9 @@ function History({ items, title }: { items: SubmissionDto[]; title: string }) {
                 <div className="version" key={f.fileId}>
                   <FileText size={18} />
                   <div>
-                    {f.originalName}
+                    <a href={f.downloadUrl} download={f.originalName}>
+                      {f.originalName}
+                    </a>
                     <code title={f.sha256}>
                       SHA-256 · {f.sha256.slice(0, 12)}…
                     </code>

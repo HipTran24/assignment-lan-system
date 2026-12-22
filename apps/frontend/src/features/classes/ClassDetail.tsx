@@ -1,3 +1,6 @@
+import { apiClient } from '../../api/client';
+import { LivePage } from '../LivePage';
+import { valid, validId } from '../liveData';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import {
@@ -18,6 +21,7 @@ import {
 } from 'lucide-react';
 import Dropdown from '../../components/ui-kit/Dropdown';
 import { EmptyState, StatusBadge } from '../../components/ui-kit';
+import '../../preview/lists.css';
 import './class-detail.css';
 
 export type Member = {
@@ -477,6 +481,29 @@ export function Members({
   );
 }
 
+async function submittedAssignments(_classId: number, signal: AbortSignal) {
+  const { data } = await apiClient.get('/my-submissions', { signal });
+  valid(Array.isArray(data) && data.every((row) => validId(row?.assignmentId)));
+  return new Set<number>(data.map((row) => row.assignmentId));
+}
+
+function studentTasks(
+  tasks: Task[],
+  submitted: Set<number>,
+  archived: boolean,
+): Task[] {
+  return tasks.map((task) => ({
+    ...task,
+    status: submitted.has(task.id)
+      ? 'done'
+      : archived ||
+          task.status === 'late' ||
+          Date.parse(task.dueAt) <= Date.now()
+        ? 'late'
+        : 'pending',
+  }));
+}
+
 export default function ClassDetail({
   course,
   tasks,
@@ -532,6 +559,17 @@ export default function ClassDetail({
         (memberPanel ?? (
           <Members teacher={teacher} archived={course.archived} />
         ))
+      ) : !teacher &&
+        tasks.length > 0 &&
+        import.meta.env.VITE_USE_MOCK === 'false' ? (
+        <LivePage id={course.classId} load={submittedAssignments}>
+          {(submitted) => (
+            <Tasks
+              tasks={studentTasks(tasks, submitted, course.archived)}
+              archived={course.archived}
+            />
+          )}
+        </LivePage>
       ) : (
         <Tasks teacher={teacher} tasks={tasks} archived={course.archived} />
       )}

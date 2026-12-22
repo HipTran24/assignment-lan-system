@@ -51,7 +51,7 @@ async function load(id: number, signal: AbortSignal) {
             : 'published'
       : a.hasSubmitted === true
         ? 'done'
-        : a.hasSubmitted !== false
+        : a.hasSubmitted !== false && !closed
           ? 'unknown'
           : closed
             ? 'late'
@@ -67,7 +67,7 @@ async function load(id: number, signal: AbortSignal) {
   return { user, course, tasks };
 }
 
-// Isolate the proposed T2-4 response until the team finalizes the DTO.
+// T2-4 returns both active and removed students.
 async function loadMembers(id: number, signal: AbortSignal): Promise<Member[]> {
   const { data } = await apiClient.get('/classes/' + id + '/members', {
     signal,
