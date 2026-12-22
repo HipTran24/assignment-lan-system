@@ -138,12 +138,16 @@ if (-not $SkipDb) {
         if ($TargetDb -ne $DefaultDb) {
             & $MySqlCli "--host=$DbHost" "--port=$DbPort" "--user=$DbUser" "-e" "CREATE DATABASE IF NOT EXISTS ``$TargetDb`` CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_as_ci;" 2>$null
         }
-        Get-Content -LiteralPath $SqlFile -Raw -Encoding UTF8 | & $MySqlCli `
+        # Dung lenh SOURCE cua mysql.exe de doc thang byte UTF-8 tu dia
+        # (tranh PowerShell 5.1 pipe mac dinh US-ASCII lam hong dau tieng Viet thanh '?')
+        $SqlSourcePath = $SqlFile.Replace('\', '/')
+        & $MySqlCli `
             "--host=$DbHost" `
             "--port=$DbPort" `
             "--user=$DbUser" `
             "--default-character-set=utf8mb4" `
-            $TargetDb
+            $TargetDb `
+            "-e" "SOURCE $SqlSourcePath"
 
         if ($LASTEXITCODE -ne 0) {
             throw "Khoi phuc SQL that bai voi ma loi $LASTEXITCODE."
