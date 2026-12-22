@@ -68,6 +68,7 @@ export interface GradeDto {
 
 export interface SubmissionDto {
   submissionId: number;
+  assignmentId?: number;
   attemptNo: number;
   submittedAt: string;
   dueAtSnapshot: string;

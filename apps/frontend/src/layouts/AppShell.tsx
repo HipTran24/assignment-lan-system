@@ -1,5 +1,5 @@
-import { Fragment, useState, type ReactNode } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Fragment, useRef, useState, type ReactNode } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   Users,
   ScrollText,
@@ -9,22 +9,30 @@ import {
   BookOpen,
   ClipboardList,
   History,
+  LogOut,
   Network,
   ChevronDown,
   ChevronRight,
   Files,
+  FolderKanban,
   X,
   Menu,
 } from 'lucide-react';
+import { authApi } from '../api/services';
 import '../styles/assignment.css';
 import { type UserDto } from '../mocks';
+import { useOptionalAuth } from '../stores/authStore';
 
-const adminPages = [
-  { path: '/admin/users', label: 'Tài khoản', Icon: Users },
+const adminManagePages = [
   { path: '/admin/subjects', label: 'Môn học', Icon: BookOpen },
-  { path: '/admin/logs', label: 'Nhật ký hệ thống', Icon: ScrollText },
-  { path: '/admin/system', label: 'Trạng thái hệ thống', Icon: Activity },
+  { path: '/classes', label: 'Lớp học toàn trường', Icon: FolderKanban },
+  { path: '/admin/users', label: 'Tài khoản nội bộ', Icon: Users },
 ];
+const adminSystemPages = [
+  { path: '/admin/system', label: 'Trạng thái hệ thống', Icon: Activity },
+  { path: '/admin/logs', label: 'Nhật ký hệ thống', Icon: ScrollText },
+];
+const adminPages = [...adminManagePages, ...adminSystemPages];
 const roles = {
   STUDENT: 'Sinh viên',
   TEACHER: 'Giảng viên',
@@ -53,6 +61,10 @@ export default function AppShell({
 }) {
   const [compact, setCompact] = useState(false);
   const [menu, setMenu] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
+  const profileRef = useRef<HTMLDetailsElement>(null);
+  const optionalAuth = useOptionalAuth();
+  const navigate = useNavigate();
   const { pathname, hash, search } = useLocation();
   const grading = pathname.endsWith('/submissions');
   const selectedCourse = courses.find(
@@ -81,6 +93,25 @@ export default function AppShell({
         ? [{ id: 'resources', label: 'Tệp đề', Icon: Files }]
         : []),
   ];
+
+  const handleProfileLogout = async () => {
+    if (loggingOut) return;
+    setLoggingOut(true);
+    try {
+      if (optionalAuth) {
+        await optionalAuth.logout();
+      } else {
+        await authApi.logout();
+      }
+      if (profileRef.current) {
+        profileRef.current.open = false;
+      }
+      navigate('/login', { replace: true });
+    } finally {
+      setLoggingOut(false);
+    }
+  };
+
   return (
     <div
       className={'shell' + (compact ? ' compact' : '')}
@@ -116,24 +147,32 @@ export default function AppShell({
         <nav aria-label="Điều hướng chính" onClick={() => setMenu(false)}>
           {admin ? (
             <>
-              {['Quản lý', 'Hệ thống'].map((group, i) => (
+              {(
+                [
+                  ['Hệ thống', adminSystemPages],
+                  ['Quản lý', adminManagePages],
+                ] as const
+              ).map(([group, groupItems], i) => (
                 <Fragment key={group}>
                   {i === 1 && <hr />}
                   <small>{group}</small>
-                  {adminPages
-                    .slice(i * 2, i * 2 + 2)
-                    .map(({ path, label, Icon }) => (
+                  {groupItems.map(({ path, label, Icon }) => {
+                    const active =
+                      pathname === path ||
+                      (path === '/classes' && pathname.startsWith('/classes/'));
+                    return (
                       <Link
                         key={path}
                         to={path}
                         aria-label={label}
                         title={label}
-                        aria-current={pathname === path ? 'page' : undefined}
+                        aria-current={active ? 'page' : undefined}
                       >
                         <Icon size={18} />
                         <span>{label}</span>
                       </Link>
-                    ))}
+                    );
+                  })}
                 </Fragment>
               ))}
             </>
@@ -184,10 +223,13 @@ export default function AppShell({
         <header className="top">
           {admin ? (
             <div className="crumb">
-              <Link to="/admin/users">Quản trị</Link>
+              <Link to="/admin/system">Quản trị</Link>
               <ChevronRight />
               <strong>
-                {adminPages.find((p) => p.path === pathname)?.label}
+                {selectedCourse
+                  ? selectedCourse.className
+                  : (adminPages.find((p) => p.path === pathname)?.label ??
+                    'Chi tiết lớp học')}
               </strong>
             </div>
           ) : (
@@ -231,7 +273,7 @@ export default function AppShell({
             <Network size={15} />
             LAN · {states[connection]}
           </span>
-          <details className="profile">
+          <details className="profile" ref={profileRef}>
             <summary title="Tài khoản">
               <span className="avatar">
                 {user.fullName
@@ -247,11 +289,22 @@ export default function AppShell({
               </span>
               <ChevronDown size={15} />
             </summary>
-            <div className="panel">
-              <strong>{user.fullName}</strong>
-              <p>
-                {roles[user.role]} · {user.username}
-              </p>
+            <div className="panel space-y-2.5">
+              <div>
+                <strong>{user.fullName}</strong>
+                <p>
+                  {roles[user.role]} · {user.username}
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={loggingOut}
+                onClick={() => void handleProfileLogout()}
+                className="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-lg border border-[var(--color-border-strong)] bg-white px-3 text-xs font-medium text-[var(--color-text)] transition-colors hover:bg-[var(--color-control-hover)] disabled:opacity-50"
+              >
+                <LogOut size={14} aria-hidden="true" />
+                {loggingOut ? 'Đang đăng xuất…' : 'Đăng xuất'}
+              </button>
             </div>
           </details>
         </header>

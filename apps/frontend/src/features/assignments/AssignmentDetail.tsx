@@ -417,6 +417,18 @@ export default function AssignmentDetail({
                 <p>{date(a.lateUntil)}</p>
               </>
             )}
+            {a.status !== 'DRAFT' && (
+              <>
+                <hr />
+                <Link
+                  to={`/assignments/${a.assignmentId}/submissions`}
+                  className="primary mt-2 inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg px-4 text-sm font-medium"
+                >
+                  <ClipboardList size={16} aria-hidden="true" />
+                  Quản lý bài nộp
+                </Link>
+              </>
+            )}
           </StatCard>
         )}
       </div>

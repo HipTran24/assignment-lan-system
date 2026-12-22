@@ -224,7 +224,7 @@ Chạy trực tiếp trên CSDL `assignment_lan` bằng tài khoản `app_user`:
 
 ### 4.2. Kết quả diễn tập Backup & Restore (`TC15`)
 - Chạy `scripts/backup.ps1` → tạo gói `data/backups/backup_20261221_122524/` gồm `database.sql`, `storage.zip`, `storage-sha256.txt`, `manifest.json` (tự động giữ tối đa 7 bản gần nhất).
-- Chạy `scripts/restore.ps1 -TargetStorage ".\data\restore_test_storage" -Force`:
+- Chạy `scripts/restore.ps1 -TargetDb "assignment_lan_restore_test" -TargetStorage ".\data\restore_test_storage" -Force` (hoặc trên macOS: `DB_NAME=assignment_lan_restore_test STORAGE_BASE_DIR=/tmp/restore_test ./scripts/restore.sh --force`):
   - Xác minh SHA-256 của `database.sql` theo `manifest.json`: **khớp 100%**.
   - Khôi phục toàn bộ 14 bảng vào MySQL 8.0 (`utf8mb4`): **thành công**.
   - Giải nén và đối chiếu SHA-256 từng tệp lưu trữ: **khớp 100% (2/2 tệp mẫu) → `TC15 PASS`**.

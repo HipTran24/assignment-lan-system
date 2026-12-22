@@ -2,6 +2,7 @@ import { BrowserRouter, Link, Route, Routes } from 'react-router-dom';
 import { isMockMode } from '../api/client';
 import { EmptyState } from '../components/ui-kit';
 import AuditLogsPage from '../features/admin/AuditLogsPage';
+import SubjectsAdminPage from '../features/admin/SubjectsAdminPage';
 import SystemStatusPage from '../features/admin/SystemStatusPage';
 import LoginPage from '../features/auth/LoginPage';
 import ClassesPage from '../features/classes/ClassesPage';
@@ -130,10 +131,7 @@ export function AppRouter() {
           path="/admin/subjects"
           element={
             <PermissionGate allowedRoles={['ADMIN']}>
-              <AdminSectionPlaceholder
-                title="Danh mục môn học"
-                description="Chuẩn hóa tên môn học và gộp các môn trùng lặp."
-              />
+              <SubjectsAdminPage />
             </PermissionGate>
           }
         />

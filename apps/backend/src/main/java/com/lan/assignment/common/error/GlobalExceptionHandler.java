@@ -1,8 +1,13 @@
 package com.lan.assignment.common.error;
 
+import com.lan.assignment.audit.service.AuditService;
+import com.lan.assignment.auth.security.CurrentUserProvider;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
@@ -28,6 +33,23 @@ import java.util.stream.Collectors;
 public class GlobalExceptionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
+
+    private final AuditService auditService;
+    private final CurrentUserProvider currentUserProvider;
+
+    public GlobalExceptionHandler() {
+        this.auditService = null;
+        this.currentUserProvider = null;
+    }
+
+    @Autowired
+    public GlobalExceptionHandler(
+            ObjectProvider<AuditService> auditServiceProvider,
+            ObjectProvider<CurrentUserProvider> currentUserProvider
+    ) {
+        this.auditService = auditServiceProvider != null ? auditServiceProvider.getIfAvailable() : null;
+        this.currentUserProvider = currentUserProvider != null ? currentUserProvider.getIfAvailable() : null;
+    }
 
     @ExceptionHandler(ApiException.class)
     public ProblemDetail handleApiException(ApiException ex) {
@@ -118,8 +140,25 @@ public class GlobalExceptionHandler {
         );
     }
 
-    @ExceptionHandler(AccessDeniedException.class)
     public ProblemDetail handleAccessDenied(AccessDeniedException ex) {
+        return handleAccessDenied(ex, null);
+    }
+
+    @ExceptionHandler(AccessDeniedException.class)
+    public ProblemDetail handleAccessDenied(AccessDeniedException ex, HttpServletRequest request) {
+        if (auditService != null) {
+            Long actorId = null;
+            if (currentUserProvider != null) {
+                try {
+                    actorId = currentUserProvider.getCurrentUser().getUserId();
+                } catch (Exception ignored) {
+                    // Unauthenticated or detached context
+                }
+            }
+            String uri = request != null ? request.getRequestURI() : "unknown";
+            auditService.logAccessDenied(actorId, "ENDPOINT", null, request,
+                    "Từ chối truy cập (403) tại " + uri);
+        }
         return buildProblemDetail(
                 HttpStatus.FORBIDDEN,
                 "FORBIDDEN",

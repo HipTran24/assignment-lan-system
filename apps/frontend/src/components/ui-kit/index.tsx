@@ -39,9 +39,9 @@ export function DataTable({
     >
       <table className="w-full text-left whitespace-nowrap">
         <thead>
-          <tr>
-            {columns.map((c) => (
-              <th scope="col" key={c}>
+          <tr className="border-b border-[var(--color-border)] text-xs font-semibold text-[var(--color-text-muted)]">
+            {columns.map((c, idx) => (
+              <th scope="col" key={c || `col-${idx}`} className="py-2.5 pr-4">
                 {c}
               </th>
             ))}

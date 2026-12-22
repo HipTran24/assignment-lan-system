@@ -637,8 +637,9 @@ public class SubmissionService {
                 response
         );
 
-        if (outcome.statusCode() == HttpServletResponse.SC_OK
-                || outcome.statusCode() == HttpServletResponse.SC_PARTIAL_CONTENT) {
+        if (!"HEAD".equalsIgnoreCase(request.getMethod())
+                && (outcome.statusCode() == HttpServletResponse.SC_OK
+                || outcome.statusCode() == HttpServletResponse.SC_PARTIAL_CONTENT)) {
             auditService.log(
                     currentUser.getUserId(),
                     AuditService.ACTION_DOWNLOAD,

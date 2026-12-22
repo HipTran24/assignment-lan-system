@@ -67,6 +67,9 @@ load_dotenv() {
     if [[ ! "$key" =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]]; then
       continue
     fi
+    if [ -n "${!key:-}" ]; then
+      continue
+    fi
     if [[ "$value" =~ ^\"(.*)\"[[:space:]]*$ ]]; then
       value="${BASH_REMATCH[1]}"
     elif [[ "$value" =~ ^\'(.*)\'[[:space:]]*$ ]]; then

@@ -54,6 +54,8 @@ Lỗi `423 Locked` khi sai mật khẩu 5 lần liên tiếp (khóa 5 phút).
 
 ### `POST /api/v1/auth/logout` *(Authenticated)* → `204 No Content`
 ### `GET /api/v1/auth/me` *(Authenticated)* → `UserDto` (như trên)
+### `POST /api/v1/auth/change-password` *(Authenticated)*
+Request: `{ "currentPassword": "...", "newPassword": "..." }` → `200 OK` (`UserDto`, tự động vô hiệu hóa các phiên đăng nhập song song khác).
 
 ---
 
@@ -64,7 +66,7 @@ Lỗi `423 Locked` khi sai mật khẩu 5 lần liên tiếp (khóa 5 phút).
 [{ "subjectId": 1, "subjectName": "Lập trình Mạng máy tính" }]
 ```
 
-### `GET /api/v1/admin/logs?page=0&size=20&action=` *(`ADMIN`)*
+### `GET /api/v1/admin/logs?page=0&size=20&action=&from=&to=` *(`ADMIN`)*
 ```json
 {
   "content": [
@@ -79,6 +81,8 @@ Lỗi `423 Locked` khi sai mật khẩu 5 lần liên tiếp (khóa 5 phút).
       "createdAt": "2026-12-21T08:15:24.000Z"
     }
   ],
+  "page": 0,
+  "size": 20,
   "totalElements": 1,
   "totalPages": 1
 }
@@ -103,11 +107,13 @@ Lỗi `423 Locked` khi sai mật khẩu 5 lần liên tiếp (khóa 5 phút).
 ]
 ```
 
+### `POST /api/v1/classes` *(`TEACHER` — Bảo `B2-3`)* → `201 Created` (`ClassSummaryDto`)
+### `PATCH /api/v1/classes/{classId}/archive` *(`TEACHER` sở hữu lớp, `ADMIN`)* → `200 OK` (`ClassSummaryDto`)
 ### `POST /api/v1/classes/join` *(`STUDENT` — Bảo `B2-3`)*
 Request: `{ "joinCode": "NET2026A" }` → `200 OK` (`ClassSummaryDto`)
 
 ### `GET /api/v1/classes/{classId}/members` *(`TEACHER` sở hữu lớp, `ADMIN` — Tiên `T2-4`)*
-### `DELETE /api/v1/classes/{classId}/members/{studentId}` *(`TEACHER` sở hữu lớp — Bảo `B2-3`)* → chuyển `REMOVED`, giữ nguyên bài nộp cũ.
+### `DELETE /api/v1/classes/{classId}/members/{studentId}` *(`TEACHER` sở hữu lớp — Bảo `B2-3`)* → `204 No Content` (chuyển `REMOVED`, giữ nguyên bài nộp cũ).
 
 ---
 
@@ -120,7 +126,8 @@ Request: `{ "joinCode": "NET2026A" }` → `200 OK` (`ClassSummaryDto`)
 - `POST /api/v1/assignments/{assignmentId}/publish` *(`TEACHER`)*
 - `PATCH /api/v1/assignments/{assignmentId}/lock` body `{ "locked": true }` *(`TEACHER`)*
 - `PATCH /api/v1/assignments/{assignmentId}/archive` *(`TEACHER`)*
-- `POST /api/v1/assignments/{assignmentId}/files` (`multipart/form-data`)
+- `POST /api/v1/assignments/{assignmentId}/files` (`multipart/form-data`) *(`TEACHER`)*
+- `DELETE /api/v1/assignments/{assignmentId}/files/{fileId}` *(`TEACHER`)* → `204 No Content`
 - `GET /api/v1/assignment-files/{fileId}/download` → hỗ trợ **`ETag`/`If-None-Match` (`304`)** & **`Accept-Ranges`/`Range` (`206`)**
 
 ---
@@ -136,6 +143,11 @@ Response `201 Created` (hoặc `200 OK` khi retry cùng `clientRequestId` và c�
 ### `GET /api/v1/assignments/{assignmentId}/submissions`
 - `TEACHER` sở hữu lớp: toàn bộ SV (kèm `Chưa nộp`) & lịch sử `AttemptNo`.
 - `STUDENT`: **chỉ trả bài của chính mình** (chống IDOR).
+
+### `GET /api/v1/my-submissions` *(`STUDENT`)*
+- Trả danh sách bản nộp mới nhất (`SubmissionDto`) của chính sinh viên đang đăng nhập.
+
+### `POST /api/v1/assignments/{assignmentId}/students/{studentId}/revision-requests` *(`TEACHER`)* → `201 Created` (`RevisionRequestDto`)
 
 ### `GET /api/v1/submission-files/{fileId}/download`
 - Kiểm tra quyền sở hữu; hỗ trợ **`ETag`/`304`** và **`Range`/`206`**.

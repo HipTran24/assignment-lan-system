@@ -30,9 +30,9 @@ interface MockCredential {
 }
 
 const DEMO_CREDENTIALS: MockCredential[] = [
-  { user: mockUsers.ADMIN, passwords: ['Admin@123', 'admin123', '123456'] },
-  { user: mockUsers.TEACHER, passwords: ['Teacher@123', 'teacher123', '123456'] },
-  { user: mockUsers.STUDENT, passwords: ['Student@123', 'student123', '123456'] },
+  { user: mockUsers.ADMIN, passwords: ['Demo@123', 'Admin@123', 'admin123', '123456'] },
+  { user: mockUsers.TEACHER, passwords: ['Demo@123', 'Teacher@123', 'teacher123', '123456'] },
+  { user: mockUsers.STUDENT, passwords: ['Demo@123', 'Student@123', 'student123', '123456'] },
 ];
 
 const failedAttempts = new Map<string, { count: number; lockedUntil: number | null }>();
@@ -771,7 +771,20 @@ export const mockApi = {
   async listSubmissions(assignmentId: number): Promise<SubmissionDto[]> {
     await delay(120);
     const items = submissionsByAssignment.get(assignmentId) ?? [];
-    return [...items].sort((a, b) => b.attemptNo - a.attemptNo);
+    return [...items]
+      .map((s) => ({ ...s, assignmentId }))
+      .sort((a, b) => b.attemptNo - a.attemptNo);
+  },
+
+  async listMySubmissions(): Promise<SubmissionDto[]> {
+    await delay(100);
+    const latestPerAssignment: SubmissionDto[] = [];
+    for (const [assignmentId, list] of submissionsByAssignment.entries()) {
+      if (list.length === 0) continue;
+      const latest = [...list].sort((a, b) => b.attemptNo - a.attemptNo)[0];
+      latestPerAssignment.push({ ...latest, assignmentId });
+    }
+    return latestPerAssignment;
   },
 
   async submitAssignment(

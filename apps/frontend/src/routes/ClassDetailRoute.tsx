@@ -26,7 +26,8 @@ import { useAuth } from '../stores/authStore';
 
 function toTask(
   a: AssignmentDetailDto,
-  isTeacher: boolean,
+  isStaff: boolean,
+  isAdmin: boolean,
   archivedClass: boolean,
 ): Task {
   const closed =
@@ -34,7 +35,7 @@ function toTask(
     archivedClass ||
     Date.now() >= Date.parse(a.lateUntil || a.dueAt);
 
-  const status: Task['status'] = isTeacher
+  const status: Task['status'] = isStaff
     ? a.status === 'DRAFT'
       ? 'draft'
       : a.status === 'ARCHIVED'
@@ -50,7 +51,7 @@ function toTask(
     id: a.assignmentId,
     title: a.title,
     dueAt: a.dueAt,
-    href: `/assignments/${a.assignmentId}`,
+    href: isAdmin ? `/classes/${a.classId}` : `/assignments/${a.assignmentId}`,
     status,
   };
 }
@@ -124,10 +125,12 @@ export default function ClassDetailRoute() {
     setError(null);
     try {
       const isTeacher = user.role === 'TEACHER';
+      const isAdmin = user.role === 'ADMIN';
+      const isStaff = isTeacher || isAdmin;
       const [classList, assignmentList, memberList] = await Promise.all([
         classApi.list(user),
         assignmentApi.listByClass(numericId),
-        isTeacher || user.role === 'ADMIN'
+        isStaff
           ? classApi.listMembers(numericId).catch(() => [])
           : Promise.resolve([]),
       ]);
@@ -143,14 +146,14 @@ export default function ClassDetailRoute() {
         );
         setCourse(null);
       } else {
-        const visibleAssignments = isTeacher
+        const visibleAssignments = isStaff
           ? assignmentList
           : assignmentList.filter((a) => a.status === 'PUBLISHED');
         setCourses(classList);
         setCourse(found);
         setTasks(
           visibleAssignments.map((a) =>
-            toTask(a, isTeacher, found.status === 'ARCHIVED'),
+            toTask(a, isStaff, isAdmin, found.status === 'ARCHIVED'),
           ),
         );
         setMembers(memberList.map(mapMember));
@@ -292,7 +295,14 @@ export default function ClassDetailRoute() {
             void handleTeacherAction(name, task);
           },
         }
-      : undefined;
+      : user.role === 'ADMIN'
+        ? {
+            members,
+            joinCode: course.joinCode,
+            readOnly: true,
+            action: () => {},
+          }
+        : undefined;
 
   return (
     <AppShell user={user} courses={courses} connection={connection}>
@@ -340,7 +350,7 @@ export default function ClassDetailRoute() {
         }
         description={
           pendingAction?.type === 'publish'
-            ? `Bài tập "${pendingAction.task.title}" sẽ hiển thị cho toàn bộ sinh viên ACTIVE trong lớp.`
+            ? `Bài tập "${pendingAction.task.title}" sẽ hiển thị cho toàn bộ sinh viên đang tham gia trong lớp.`
             : pendingAction?.type === 'lock'
               ? `Sinh viên sẽ không thể nộp bài cho "${pendingAction.task.title}" khi đang khóa.`
               : pendingAction?.type === 'unlock'

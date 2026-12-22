@@ -259,6 +259,14 @@ export const assignmentApi = {
 };
 
 export const submissionApi = {
+  async listMine(): Promise<SubmissionDto[]> {
+    if (isMockMode()) {
+      return mockApi.listMySubmissions();
+    }
+    const { data } = await apiClient.get<SubmissionDto[]>('/my-submissions');
+    return data;
+  },
+
   async listByAssignment(assignmentId: number): Promise<SubmissionDto[]> {
     if (isMockMode()) {
       return mockApi.listSubmissions(assignmentId);

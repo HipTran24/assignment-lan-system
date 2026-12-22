@@ -1,3 +1,4 @@
+import java.io.BufferedInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.EOFException;
 import java.io.IOException;
@@ -785,28 +786,25 @@ public class NetworkProbeCli {
             ProbeReportMetrics metrics
     ) {
         String path = "/api/v1/time";
-        String url = "http://" + host + ":" + httpPort + path;
         System.out.printf("%n[4] HTTP/1.1 Keep-Alive vs New-Connection Benchmark (%d requests each)%n",
                 BENCHMARK_ITERATIONS);
 
         try {
-            HttpRequest.Builder reqBuilder = HttpRequest.newBuilder()
-                    .uri(URI.create(url))
-                    .timeout(Duration.ofSeconds(3))
-                    .GET();
-            session.applyAuthHeaders(reqBuilder, false);
-            HttpRequest keepAliveReq = reqBuilder.build();
+            String rawCookieHeader = session.buildRawCookieHeader();
 
-            // Mode A: Shared persistent HTTP/1.1 Keep-Alive connection
-            long kaStart = System.nanoTime();
-            for (int i = 0; i < BENCHMARK_ITERATIONS; i++) {
-                session.client.send(keepAliveReq, HttpResponse.BodyHandlers.ofString());
+            // Warmup JIT & server dispatcher symmetrically before timing
+            executePersistentKeepAliveBatch(host, httpPort, path, rawCookieHeader, 3);
+            for (int w = 0; w < 3; w++) {
+                executeSingleRawCloseRequest(host, httpPort, path, rawCookieHeader);
             }
+
+            // Mode A: Single persistent TCP Socket reusing HTTP/1.1 Keep-Alive across all requests
+            long kaStart = System.nanoTime();
+            executePersistentKeepAliveBatch(host, httpPort, path, rawCookieHeader, BENCHMARK_ITERATIONS);
             double keepAliveTotalMs = (System.nanoTime() - kaStart) / 1_000_000.0;
             double keepAliveAvgMs = keepAliveTotalMs / BENCHMARK_ITERATIONS;
 
             // Mode B: Fresh TCP Socket per request with "Connection: close"
-            String rawCookieHeader = session.buildRawCookieHeader();
             long freshStart = System.nanoTime();
             for (int i = 0; i < BENCHMARK_ITERATIONS; i++) {
                 executeSingleRawCloseRequest(host, httpPort, path, rawCookieHeader);
@@ -845,6 +843,108 @@ public class NetworkProbeCli {
                     "Error: " + ex.getMessage(),
                     true
             ));
+        }
+    }
+
+    private static void executePersistentKeepAliveBatch(
+            String host,
+            int port,
+            String path,
+            String cookie,
+            int iterations
+    ) throws IOException {
+        StringBuilder rawRequest = new StringBuilder(256);
+        rawRequest.append("GET ").append(path).append(" HTTP/1.1\r\n");
+        rawRequest.append("Host: ").append(host).append(':').append(port).append("\r\n");
+        rawRequest.append("Accept: application/json\r\n");
+        if (cookie != null && !cookie.isBlank()) {
+            rawRequest.append("Cookie: ").append(cookie).append("\r\n");
+        }
+        rawRequest.append("Connection: keep-alive\r\n\r\n");
+        byte[] requestBytes = rawRequest.toString().getBytes(StandardCharsets.US_ASCII);
+
+        try (Socket socket = new Socket()) {
+            socket.setTcpNoDelay(true);
+            socket.setSoTimeout(3000);
+            socket.connect(new InetSocketAddress(host, port), 2000);
+            OutputStream out = socket.getOutputStream();
+            BufferedInputStream in = new BufferedInputStream(socket.getInputStream(), 8192);
+
+            for (int i = 0; i < iterations; i++) {
+                out.write(requestBytes);
+                out.flush();
+                consumeSingleHttpResponse(in);
+            }
+        }
+    }
+
+    private static void consumeSingleHttpResponse(BufferedInputStream in) throws IOException {
+        String statusLine = readAsciiLine(in);
+        if (statusLine == null || !statusLine.startsWith("HTTP/1.1 ")) {
+            throw new IOException("Invalid HTTP/1.1 response status line: " + statusLine);
+        }
+        int contentLength = -1;
+        boolean chunked = false;
+        String line;
+        while ((line = readAsciiLine(in)) != null && !line.isEmpty()) {
+            int colon = line.indexOf(':');
+            if (colon > 0) {
+                String name = line.substring(0, colon).trim().toLowerCase(Locale.ROOT);
+                String val = line.substring(colon + 1).trim().toLowerCase(Locale.ROOT);
+                if ("content-length".equals(name)) {
+                    contentLength = Integer.parseInt(val);
+                } else if ("transfer-encoding".equals(name) && val.contains("chunked")) {
+                    chunked = true;
+                }
+            }
+        }
+        if (chunked) {
+            while (true) {
+                String chunkSizeLine = readAsciiLine(in);
+                if (chunkSizeLine == null) {
+                    throw new IOException("Unexpected EOF in chunked response");
+                }
+                int semi = chunkSizeLine.indexOf(';');
+                String hex = (semi >= 0 ? chunkSizeLine.substring(0, semi) : chunkSizeLine).trim();
+                int chunkSize = Integer.parseInt(hex, 16);
+                if (chunkSize == 0) {
+                    while ((line = readAsciiLine(in)) != null && !line.isEmpty()) {
+                        // Drain optional trailers
+                    }
+                    break;
+                }
+                skipExactBytes(in, chunkSize);
+                readAsciiLine(in); // trailing CRLF
+            }
+        } else if (contentLength > 0) {
+            skipExactBytes(in, contentLength);
+        }
+    }
+
+    private static String readAsciiLine(BufferedInputStream in) throws IOException {
+        ByteArrayOutputStream buf = new ByteArrayOutputStream(64);
+        int prev = -1;
+        int cur;
+        while ((cur = in.read()) != -1) {
+            if (prev == '\r' && cur == '\n') {
+                byte[] bytes = buf.toByteArray();
+                return new String(bytes, 0, bytes.length - 1, StandardCharsets.US_ASCII);
+            }
+            buf.write(cur);
+            prev = cur;
+        }
+        return buf.size() == 0 ? null : buf.toString(StandardCharsets.US_ASCII);
+    }
+
+    private static void skipExactBytes(BufferedInputStream in, int count) throws IOException {
+        int remaining = count;
+        byte[] scratch = new byte[Math.min(4096, Math.max(64, count))];
+        while (remaining > 0) {
+            int n = in.read(scratch, 0, Math.min(scratch.length, remaining));
+            if (n < 0) {
+                throw new IOException("Unexpected EOF reading response body");
+            }
+            remaining -= n;
         }
     }
 

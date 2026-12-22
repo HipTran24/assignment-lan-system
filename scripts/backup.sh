@@ -29,6 +29,7 @@ done
 # 1. Nap bien moi truong tu .env (khong ghi de bien da dat)
 if [[ -f "$ENV_FILE" ]]; then
     while IFS= read -r raw_line || [[ -n "$raw_line" ]]; do
+        raw_line="${raw_line%$'\r'}"
         line="${raw_line#"${raw_line%%[![:space:]]*}"}"
         line="${line%"${line##*[![:space:]]}"}"
         [[ -z "$line" || "$line" == \#* ]] && continue
@@ -43,6 +44,8 @@ if [[ -f "$ENV_FILE" ]]; then
         val="${val%"${val##*[![:space:]]}"}"
         if [[ ${#val} -ge 2 && ( ( "${val:0:1}" == '"' && "${val: -1}" == '"' ) || ( "${val:0:1}" == "'" && "${val: -1}" == "'" ) ) ]]; then
             val="${val:1:${#val}-2}"
+        elif [[ "$val" =~ ^([^#]*[^[:space:]#])[[:space:]]+#.*$ ]]; then
+            val="${BASH_REMATCH[1]}"
         fi
         export "$key=$val"
     done < "$ENV_FILE"
@@ -74,7 +77,17 @@ resolve_mysql_tool() {
         command -v "$tool"
         return 0
     fi
-    for dir in /opt/homebrew/bin /usr/local/mysql/bin /usr/local/bin /usr/bin; do
+    for dir in \
+        /opt/homebrew/opt/mysql/bin \
+        /opt/homebrew/opt/mysql@8.4/bin \
+        /opt/homebrew/opt/mysql@8.0/bin \
+        /opt/homebrew/bin \
+        /usr/local/opt/mysql/bin \
+        /usr/local/opt/mysql@8.4/bin \
+        /usr/local/opt/mysql@8.0/bin \
+        /usr/local/mysql/bin \
+        /usr/local/bin \
+        /usr/bin; do
         if [[ -x "$dir/$tool" ]]; then
             echo "$dir/$tool"
             return 0

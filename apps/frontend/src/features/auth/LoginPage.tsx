@@ -223,7 +223,7 @@ export default function LoginPage() {
                 <button
                   type="button"
                   onClick={() => setShowPassword((prev) => !prev)}
-                  aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                  aria-label={showPassword ? 'Ẩn ký tự' : 'Hiện ký tự'}
                   className="absolute top-1/2 right-2 -translate-y-1/2 rounded-md p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-800"
                 >
                   {showPassword ? (
@@ -270,9 +270,10 @@ export default function LoginPage() {
                 ))}
               </div>
               <p className="mt-2 text-[11px] text-[var(--color-text-muted)]">
-                Mật khẩu mẫu: <code className="font-mono-code">Student@123</code>,{' '}
+                Mật khẩu mẫu: <code className="font-mono-code">Demo@123</code> (hoặc{' '}
+                <code className="font-mono-code">Student@123</code>,{' '}
                 <code className="font-mono-code">Teacher@123</code>,{' '}
-                <code className="font-mono-code">Admin@123</code> (nhập sai 5 lần
+                <code className="font-mono-code">Admin@123</code> — nhập sai 5 lần
                 để test khóa 423).
               </p>
             </div>

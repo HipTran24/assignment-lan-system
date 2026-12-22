@@ -4,7 +4,7 @@ server:
   connection-timeout: 180s
   compression:
     enabled: true
-    mime-types: application/json,text/html,text/plain,text/css,application/javascript
+    mime-types: application/json,text/html,text/plain,text/css,text/javascript,application/javascript,image/svg+xml
     min-response-size: 1024
   tomcat:
     keep-alive-timeout: 60s

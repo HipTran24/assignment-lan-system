@@ -332,7 +332,15 @@ export function setup() {
       try {
         const body = asgRes.json();
         const list = Array.isArray(body) ? body : body.content || body.data || [];
-        const published = list.find((a) => a.status === 'PUBLISHED') || list[0];
+        const nowEpoch = Date.now() + baselineOffsetMs;
+        const openPublished = list.find((a) => {
+          if (a.status !== 'PUBLISHED' || a.isLocked) return false;
+          const deadlineMs = Date.parse(a.lateUntil || a.dueAt || '');
+          const exts = Array.isArray(a.allowedExtensions) ? a.allowedExtensions : [];
+          const allowsPdf = exts.length === 0 || exts.some((e) => String(e).toLowerCase() === 'pdf');
+          return allowsPdf && (Number.isNaN(deadlineMs) || deadlineMs > nowEpoch);
+        });
+        const published = openPublished || list.find((a) => a.status === 'PUBLISHED') || list[0];
         if (published) {
           assignmentId = published.assignmentId || published.id || 1;
         }
@@ -584,6 +592,9 @@ export function handleSummary(data) {
   const upP50 = metricVal(data, activeUploadMetric, 'med');
   const upP95 = metricVal(data, activeUploadMetric, 'p(95)');
   const upP99 = metricVal(data, activeUploadMetric, 'p(99)');
+  const heavyP50 = SCENARIO === 'ALL' ? metricVal(data, 'submit_heavy_duration_ms', 'med') : null;
+  const heavyP95 = SCENARIO === 'ALL' ? metricVal(data, 'submit_heavy_duration_ms', 'p(95)') : null;
+  const heavyP99 = SCENARIO === 'ALL' ? metricVal(data, 'submit_heavy_duration_ms', 'p(99)') : null;
 
   const perStreamMbpsAvg = metricVal(data, 'upload_throughput_mbps', 'avg');
   const syncRttAvg = metricVal(data, 'clock_sync_rtt_ms', 'avg');
@@ -600,6 +611,11 @@ export function handleSummary(data) {
     `  SNTP Clock Sync (GET /time)   : RTT avg = ${fmtNum(syncRttAvg, 2, ' ms')} | Offset avg = ${fmtNum(syncOffsetAvg, 2, ' ms')}`,
     `  List API Latency (TC13 <300ms): p50 = ${fmtNum(listP50, 2, ' ms')} | p95 = ${fmtNum(listP95, 2, ' ms')} | p99 = ${fmtNum(listP99, 2, ' ms')}`,
     `  Submission Upload Latency     : p50 = ${fmtNum(upP50, 2, ' ms')} | p95 = ${fmtNum(upP95, 2, ' ms')} | p99 = ${fmtNum(upP99, 2, ' ms')}`,
+    ...(SCENARIO === 'ALL'
+      ? [
+          `  Heavy Upload Latency (TC18)   : p50 = ${fmtNum(heavyP50, 2, ' ms')} | p95 = ${fmtNum(heavyP95, 2, ' ms')} | p99 = ${fmtNum(heavyP99, 2, ' ms')}`,
+        ]
+      : []),
     `  Total File Payload Uploaded   : ${fmtNum(totalMiB, 2, ' MiB')}`,
     `  Aggregate Application Goodput : ${fmtNum(aggregateMiBps, 2, ' MiB/s')} (${fmtNum(aggregateMbps, 2, ' Mbps')})`,
     `  Per-Stream Mean Upload Rate   : ${fmtNum(perStreamMbpsAvg, 2, ' Mbps')}`,

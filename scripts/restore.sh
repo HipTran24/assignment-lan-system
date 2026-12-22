@@ -32,7 +32,7 @@ while [[ $# -gt 0 ]]; do
             SKIP_DB=1
             shift
             ;;
-        --force)
+        --force|--yes|-y)
             FORCE=1
             shift
             ;;
@@ -50,6 +50,7 @@ done
 # 1. Nap bien moi truong tu .env
 if [[ -f "$ENV_FILE" ]]; then
     while IFS= read -r raw_line || [[ -n "$raw_line" ]]; do
+        raw_line="${raw_line%$'\r'}"
         line="${raw_line#"${raw_line%%[![:space:]]*}"}"
         line="${line%"${line##*[![:space:]]}"}"
         [[ -z "$line" || "$line" == \#* ]] && continue
@@ -64,6 +65,8 @@ if [[ -f "$ENV_FILE" ]]; then
         val="${val%"${val##*[![:space:]]}"}"
         if [[ ${#val} -ge 2 && ( ( "${val:0:1}" == '"' && "${val: -1}" == '"' ) || ( "${val:0:1}" == "'" && "${val: -1}" == "'" ) ) ]]; then
             val="${val:1:${#val}-2}"
+        elif [[ "$val" =~ ^([^#]*[^[:space:]#])[[:space:]]+#.*$ ]]; then
+            val="${BASH_REMATCH[1]}"
         fi
         export "$key=$val"
     done < "$ENV_FILE"
@@ -90,12 +93,17 @@ TARGET_DB="${TARGET_DB:-$DEFAULT_DB}"
 TARGET_STORAGE="${TARGET_STORAGE:-$BASE_DATA_DIR/storage}"
 
 if [[ -z "$BACKUP_DIR" ]]; then
-    LATEST="$(ls -1 "$BACKUPS_ROOT" 2>/dev/null | grep '^backup_' | sort -r | head -n 1 || true)"
+    SEARCH_ROOT="$BACKUPS_ROOT"
+    LATEST="$(ls -1 "$SEARCH_ROOT" 2>/dev/null | grep '^backup_' | sort -r | head -n 1 || true)"
+    if [[ -z "$LATEST" && "$SEARCH_ROOT" != "$ROOT_DIR/data/backups" ]]; then
+        SEARCH_ROOT="$ROOT_DIR/data/backups"
+        LATEST="$(ls -1 "$SEARCH_ROOT" 2>/dev/null | grep '^backup_' | sort -r | head -n 1 || true)"
+    fi
     if [[ -z "$LATEST" ]]; then
         echo "Khong tim thay ban sao luu nao trong '$BACKUPS_ROOT'. Hay chay ./scripts/backup.sh truoc." >&2
         exit 1
     fi
-    BACKUP_DIR="$BACKUPS_ROOT/$LATEST"
+    BACKUP_DIR="$SEARCH_ROOT/$LATEST"
 fi
 
 if [[ ! -d "$BACKUP_DIR" ]]; then
@@ -132,7 +140,17 @@ resolve_mysql_tool() {
         command -v "$tool"
         return 0
     fi
-    for dir in /opt/homebrew/bin /usr/local/mysql/bin /usr/local/bin /usr/bin; do
+    for dir in \
+        /opt/homebrew/opt/mysql/bin \
+        /opt/homebrew/opt/mysql@8.4/bin \
+        /opt/homebrew/opt/mysql@8.0/bin \
+        /opt/homebrew/bin \
+        /usr/local/opt/mysql/bin \
+        /usr/local/opt/mysql@8.4/bin \
+        /usr/local/opt/mysql@8.0/bin \
+        /usr/local/mysql/bin \
+        /usr/local/bin \
+        /usr/bin; do
         if [[ -x "$dir/$tool" ]]; then
             echo "$dir/$tool"
             return 0

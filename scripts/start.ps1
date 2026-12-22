@@ -20,7 +20,8 @@ function Show-Usage {
     Write-Host "  Set FLYWAY_ENABLED=true as an alternative to passing --migrate."
 }
 
-foreach ($arg in $args) {
+foreach ($rawArg in $args) {
+    $arg = "$rawArg"
     $lower = $arg.ToLowerInvariant()
     if ($lower -eq "--migrate" -or $lower -eq "-migrate") {
         $MigrateFlag = $true
@@ -51,6 +52,9 @@ if (Test-Path -LiteralPath $EnvFile) {
         $Key = $Line.Substring(0, $EqIndex).Trim()
         $Val = $Line.Substring($EqIndex + 1)
         if ($Key -notmatch '^[A-Za-z_][A-Za-z0-9_]*$') {
+            continue
+        }
+        if (-not [string]::IsNullOrEmpty([System.Environment]::GetEnvironmentVariable($Key, "Process"))) {
             continue
         }
         $TrimmedVal = $Val.Trim()
