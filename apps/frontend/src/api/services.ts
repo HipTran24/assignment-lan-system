@@ -331,12 +331,98 @@ export interface AdminUserSummaryDto {
   locked: boolean;
 }
 
+export interface CreateAdminUserPayload {
+  role: 'TEACHER' | 'STUDENT';
+  fullName: string;
+  username?: string;
+  studentCode?: string;
+  email?: string;
+  password?: string;
+  classId?: number | null;
+}
+
+export interface CreateAdminUserResult {
+  user: AdminUserSummaryDto;
+  initialPassword: string;
+  enrolledToClass: boolean;
+}
+
+export interface BulkImportStudentsResult {
+  totalParsed: number;
+  createdCount: number;
+  existingCount: number;
+  enrolledToClassCount: number;
+  invalidLines: string[];
+  createdStudents: AdminUserSummaryDto[];
+}
+
+export interface ResetAdminPasswordResult {
+  user: AdminUserSummaryDto;
+  newPassword: string;
+}
+
 export const adminUserApi = {
   async list(): Promise<AdminUserSummaryDto[]> {
     if (isMockMode()) {
       return mockApi.listAdminUsers();
     }
     const { data } = await apiClient.get<AdminUserSummaryDto[]>('/admin/users');
+    return data;
+  },
+
+  async create(payload: CreateAdminUserPayload): Promise<CreateAdminUserResult> {
+    if (isMockMode()) {
+      return mockApi.createAdminUser(payload);
+    }
+    const { data } = await apiClient.post<CreateAdminUserResult>(
+      '/admin/users',
+      payload,
+    );
+    return data;
+  },
+
+  async importStudents(
+    rawText: string,
+    classId?: number | null,
+  ): Promise<BulkImportStudentsResult> {
+    if (isMockMode()) {
+      return mockApi.importAdminStudents(rawText, classId ?? null);
+    }
+    const { data } = await apiClient.post<BulkImportStudentsResult>(
+      '/admin/users/import-students',
+      {
+        rawText,
+        classId: classId ?? null,
+      },
+    );
+    return data;
+  },
+
+  async updateStatus(
+    userId: number,
+    active: boolean,
+  ): Promise<AdminUserSummaryDto> {
+    if (isMockMode()) {
+      return mockApi.updateAdminUserStatus(userId, active);
+    }
+    const { data } = await apiClient.patch<AdminUserSummaryDto>(
+      `/admin/users/${userId}/status`,
+      { active },
+    );
+    return data;
+  },
+
+  async resetPassword(
+    userId: number,
+    newPassword?: string,
+  ): Promise<ResetAdminPasswordResult> {
+    if (isMockMode()) {
+      return mockApi.resetAdminUserPassword(userId, newPassword);
+    }
+    const { data } = await apiClient.post<ResetAdminPasswordResult>(
+      `/admin/users/${userId}/reset-password`,
+      { newPassword: newPassword ?? '' },
+    );
     return data;
   },
 };

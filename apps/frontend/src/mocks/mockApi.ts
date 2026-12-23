@@ -883,7 +883,8 @@ export const mockApi = {
     await delay(100);
     return DEMO_CREDENTIALS.map((c) => {
       const state = failedAttempts.get(c.user.username.toLowerCase());
-      const locked = Boolean(state?.lockedUntil && state.lockedUntil > Date.now());
+      const tempLocked = Boolean(state?.lockedUntil && state.lockedUntil > Date.now());
+      const inactive = (c.user as UserDto & { inactive?: boolean }).inactive === true;
       return {
         userId: c.user.userId,
         username: c.user.username,
@@ -891,9 +892,148 @@ export const mockApi = {
         role: c.user.role,
         studentCode: c.user.studentCode,
         email: c.user.email,
-        active: true,
-        locked,
+        active: !inactive,
+        locked: inactive || tempLocked,
       };
     });
+  },
+
+  async createAdminUser(payload: {
+    role: 'TEACHER' | 'STUDENT';
+    fullName: string;
+    username?: string;
+    studentCode?: string;
+    email?: string;
+    password?: string;
+    classId?: number | null;
+  }) {
+    await delay(140);
+    const fullName = payload.fullName.trim();
+    const isStudent = payload.role === 'STUDENT';
+    const studentCode = isStudent ? (payload.studentCode || payload.username || '').trim() : null;
+    const username = (isStudent ? payload.username?.trim() || studentCode || '' : payload.username?.trim() || '');
+    if (!fullName || !username) {
+      throw createProblemDetail(400, 'VALIDATION_ERROR', 'Vui lòng điền đầy đủ họ tên và tên đăng nhập.');
+    }
+    if (DEMO_CREDENTIALS.some((c) => c.user.username.toLowerCase() === username.toLowerCase())) {
+      throw createProblemDetail(409, 'USERNAME_EXISTS', `Tên đăng nhập '${username}' đã tồn tại.`);
+    }
+    const initialPassword =
+      payload.password?.trim() || (isStudent && studentCode ? studentCode : 'Demo@123');
+    const nextId = DEMO_CREDENTIALS.reduce((m, c) => Math.max(m, c.user.userId), 0) + 1;
+    const newUser: UserDto = {
+      userId: nextId,
+      username,
+      fullName,
+      role: payload.role,
+      studentCode,
+      email: payload.email?.trim() || null,
+      mustChangePassword: false,
+    };
+    DEMO_CREDENTIALS.push({ user: newUser, passwords: [initialPassword] });
+    return {
+      user: {
+        ...newUser,
+        active: true,
+        locked: false,
+      },
+      initialPassword,
+      enrolledToClass: Boolean(isStudent && payload.classId),
+    };
+  },
+
+  async importAdminStudents(rawText: string, classId: number | null) {
+    await delay(180);
+    const lines = rawText
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .filter(Boolean);
+    const createdStudents = [];
+    let existingCount = 0;
+    for (const line of lines) {
+      const parts = line.includes('\t')
+        ? line.split(/\t+/)
+        : line.includes(',')
+          ? line.split(',')
+          : line.split(/\s+/);
+      if (parts.length < 2) continue;
+      const code = parts[0].trim();
+      const fullName = parts.slice(1).join(' ').trim();
+      if (!/^\d{4,20}$/.test(code) || !fullName) continue;
+      if (DEMO_CREDENTIALS.some((c) => c.user.username === code)) {
+        existingCount++;
+        continue;
+      }
+      const nextId = DEMO_CREDENTIALS.reduce((m, c) => Math.max(m, c.user.userId), 0) + 1;
+      const u: UserDto = {
+        userId: nextId,
+        username: code,
+        fullName,
+        role: 'STUDENT',
+        studentCode: code,
+        email: null,
+        mustChangePassword: false,
+      };
+      DEMO_CREDENTIALS.push({ user: u, passwords: [code] });
+      createdStudents.push({ ...u, active: true, locked: false });
+    }
+    return {
+      totalParsed: createdStudents.length + existingCount,
+      createdCount: createdStudents.length,
+      existingCount,
+      enrolledToClassCount: classId ? createdStudents.length + existingCount : 0,
+      invalidLines: [] as string[],
+      createdStudents,
+    };
+  },
+
+  async updateAdminUserStatus(userId: number, active: boolean) {
+    await delay(120);
+    const found = DEMO_CREDENTIALS.find((c) => c.user.userId === userId);
+    if (!found) {
+      throw createProblemDetail(404, 'USER_NOT_FOUND', 'Không tìm thấy tài khoản.');
+    }
+    (found.user as UserDto & { inactive?: boolean }).inactive = !active;
+    if (active) {
+      failedAttempts.delete(found.user.username.toLowerCase());
+    }
+    return {
+      userId: found.user.userId,
+      username: found.user.username,
+      fullName: found.user.fullName,
+      role: found.user.role,
+      studentCode: found.user.studentCode,
+      email: found.user.email,
+      active,
+      locked: !active,
+    };
+  },
+
+  async resetAdminUserPassword(userId: number, newPassword?: string) {
+    await delay(120);
+    const found = DEMO_CREDENTIALS.find((c) => c.user.userId === userId);
+    if (!found) {
+      throw createProblemDetail(404, 'USER_NOT_FOUND', 'Không tìm thấy tài khoản.');
+    }
+    const effective =
+      newPassword?.trim() ||
+      (found.user.role === 'STUDENT' && found.user.studentCode
+        ? found.user.studentCode
+        : 'Demo@123');
+    found.passwords = [effective];
+    failedAttempts.delete(found.user.username.toLowerCase());
+    return {
+      user: {
+        userId: found.user.userId,
+        username: found.user.username,
+        fullName: found.user.fullName,
+        role: found.user.role,
+        studentCode: found.user.studentCode,
+        email: found.user.email,
+        active: true,
+        locked: false,
+      },
+      newPassword: effective,
+    };
   },
 };

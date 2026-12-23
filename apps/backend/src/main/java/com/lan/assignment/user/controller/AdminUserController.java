@@ -1,60 +1,76 @@
 package com.lan.assignment.user.controller;
 
-import com.lan.assignment.user.entity.User;
-import com.lan.assignment.user.repository.UserRepository;
-import org.springframework.data.domain.Sort;
+import com.lan.assignment.user.service.AdminUserService;
+import com.lan.assignment.user.service.AdminUserService.AdminResetPasswordRequest;
+import com.lan.assignment.user.service.AdminUserService.AdminUserSummaryDto;
+import com.lan.assignment.user.service.AdminUserService.BulkImportStudentsRequest;
+import com.lan.assignment.user.service.AdminUserService.BulkImportStudentsResponse;
+import com.lan.assignment.user.service.AdminUserService.CreateUserRequest;
+import com.lan.assignment.user.service.AdminUserService.CreateUserResponse;
+import com.lan.assignment.user.service.AdminUserService.ResetPasswordResponse;
+import com.lan.assignment.user.service.AdminUserService.UpdateUserStatusRequest;
+import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.time.Instant;
 import java.util.List;
 
 @RestController
 @RequestMapping("/api/v1/admin/users")
+@PreAuthorize("hasRole('ADMIN')")
 public class AdminUserController {
 
-    public record AdminUserSummaryDto(
-            Long userId,
-            String username,
-            String fullName,
-            String role,
-            String studentCode,
-            String email,
-            boolean active,
-            boolean locked
-    ) {
-    }
+    private final AdminUserService adminUserService;
 
-    private final UserRepository userRepository;
-
-    public AdminUserController(UserRepository userRepository) {
-        this.userRepository = userRepository;
+    public AdminUserController(AdminUserService adminUserService) {
+        this.adminUserService = adminUserService;
     }
 
     @GetMapping
-    @PreAuthorize("hasRole('ADMIN')")
-    @Transactional(readOnly = true)
     public List<AdminUserSummaryDto> listUsers() {
-        Instant now = Instant.now();
-        List<User> all = userRepository.findAll(Sort.by(Sort.Direction.ASC, "userId"));
-        return all.stream()
-                .map(u -> {
-                    boolean active = Boolean.TRUE.equals(u.getIsActive());
-                    boolean tempLocked = u.getLockedUntil() != null && u.getLockedUntil().isAfter(now);
-                    return new AdminUserSummaryDto(
-                            u.getUserId(),
-                            u.getUsername(),
-                            u.getFullName(),
-                            u.getRole().name(),
-                            u.getStudentCode(),
-                            u.getEmail(),
-                            active,
-                            !active || tempLocked
-                    );
-                })
-                .toList();
+        return adminUserService.listUsers();
+    }
+
+    @PostMapping
+    public ResponseEntity<CreateUserResponse> createUser(
+            @RequestBody CreateUserRequest body,
+            HttpServletRequest request
+    ) {
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(adminUserService.createUser(body, request));
+    }
+
+    @PostMapping("/import-students")
+    public BulkImportStudentsResponse importStudents(
+            @RequestBody BulkImportStudentsRequest body,
+            HttpServletRequest request
+    ) {
+        return adminUserService.importStudents(body, request);
+    }
+
+    @PatchMapping("/{userId}/status")
+    public AdminUserSummaryDto updateStatus(
+            @PathVariable("userId") Long userId,
+            @RequestBody UpdateUserStatusRequest body,
+            HttpServletRequest request
+    ) {
+        return adminUserService.updateUserStatus(userId, body, request);
+    }
+
+    @PostMapping("/{userId}/reset-password")
+    public ResetPasswordResponse resetPassword(
+            @PathVariable("userId") Long userId,
+            @RequestBody(required = false) AdminResetPasswordRequest body,
+            HttpServletRequest request
+    ) {
+        return adminUserService.resetPassword(userId, body, request);
     }
 }
