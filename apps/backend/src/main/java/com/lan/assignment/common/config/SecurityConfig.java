@@ -49,7 +49,7 @@ import java.time.Instant;
 public class SecurityConfig {
 
     private static final String OFFLINE_CSP =
-            "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'";
+            "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; frame-src 'self' blob:; object-src 'self' blob:; frame-ancestors 'self'";
 
     @Bean
     public PasswordEncoder passwordEncoder() {
@@ -140,10 +140,32 @@ public class SecurityConfig {
                 )
                 .headers(headers -> headers
                         .contentTypeOptions(Customizer.withDefaults())
-                        .frameOptions(HeadersConfigurer.FrameOptionsConfig::deny)
+                        .frameOptions(HeadersConfigurer.FrameOptionsConfig::disable)
+                        .addHeaderWriter((request, response) -> {
+                            if (!response.containsHeader("X-Frame-Options")) {
+                                boolean inlinePreview = isSafeInlinePreviewRequest(request);
+                                response.setHeader("X-Frame-Options", inlinePreview ? "SAMEORIGIN" : "DENY");
+                            }
+                        })
                         .contentSecurityPolicy(csp -> csp.policyDirectives(OFFLINE_CSP))
                 );
         return http.build();
+    }
+
+    private static boolean isSafeInlinePreviewRequest(HttpServletRequest request) {
+        if (request == null) {
+            return false;
+        }
+        String method = request.getMethod();
+        if (!"GET".equalsIgnoreCase(method) && !"HEAD".equalsIgnoreCase(method)) {
+            return false;
+        }
+        String inlineParam = request.getParameter("inline");
+        if (!"true".equalsIgnoreCase(inlineParam) && !"1".equalsIgnoreCase(inlineParam)) {
+            return false;
+        }
+        String uri = request.getRequestURI();
+        return uri != null && uri.startsWith("/api/v1/assignment-files/") && uri.endsWith("/download");
     }
 
     private static Long resolveCurrentActorId() {

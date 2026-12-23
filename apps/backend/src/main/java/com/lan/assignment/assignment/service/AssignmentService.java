@@ -674,7 +674,9 @@ public class AssignmentService {
         Classroom classroom = findClassroomOrThrow(assignment.getClassId());
 
         boolean authorized = false;
-        if (currentUser.getRole() == UserRole.TEACHER
+        if (currentUser.getRole() == UserRole.ADMIN) {
+            authorized = true;
+        } else if (currentUser.getRole() == UserRole.TEACHER
                 && Objects.equals(classroom.getTeacherId(), currentUser.getUserId())) {
             authorized = true;
         } else if (currentUser.getRole() == UserRole.STUDENT
@@ -704,9 +706,11 @@ public class AssignmentService {
             throw new ApiException(HttpStatus.NOT_FOUND, "FILE_NOT_FOUND", "Tệp vật lý không tồn tại trên máy chủ.");
         }
 
-        String contentType = MediaTypeFactory.getMediaType(file.getOriginalName())
-                .map(MediaType::toString)
-                .orElse(MediaType.APPLICATION_OCTET_STREAM_VALUE);
+        boolean inlineRequested = request != null
+                && ("true".equalsIgnoreCase(request.getParameter("inline"))
+                || "1".equalsIgnoreCase(request.getParameter("inline")));
+        InlineMediaResolution media = resolveAssignmentFileMedia(file.getOriginalName(), inlineRequested);
+        boolean effectiveInline = inlineRequested && media.inlineAllowed();
 
         HttpDownloadHelper.DownloadOutcome outcome;
         try {
@@ -715,7 +719,8 @@ public class AssignmentService {
                     file.getOriginalName(),
                     file.getSha256(),
                     file.getSizeBytes() != null ? file.getSizeBytes() : -1L,
-                    contentType,
+                    media.contentType(),
+                    effectiveInline,
                     request,
                     response
             );
@@ -727,7 +732,8 @@ public class AssignmentService {
             );
         }
 
-        if (!"HEAD".equalsIgnoreCase(request.getMethod())
+        if (!effectiveInline
+                && !"HEAD".equalsIgnoreCase(request.getMethod())
                 && (outcome.statusCode() == HttpServletResponse.SC_OK
                 || outcome.statusCode() == HttpServletResponse.SC_PARTIAL_CONTENT)) {
             auditService.log(
@@ -740,6 +746,42 @@ public class AssignmentService {
                             + outcome.statusCode() + ", " + outcome.bytesWritten() + " bytes)"
             );
         }
+    }
+
+    private record InlineMediaResolution(String contentType, boolean inlineAllowed) {
+    }
+
+    private static InlineMediaResolution resolveAssignmentFileMedia(String originalName, boolean inlineRequested) {
+        String ext = "";
+        if (originalName != null) {
+            int dot = originalName.lastIndexOf('.');
+            if (dot >= 0 && dot + 1 < originalName.length()) {
+                ext = originalName.substring(dot + 1).trim().toLowerCase(Locale.ROOT);
+            }
+        }
+        return switch (ext) {
+            case "pdf" -> new InlineMediaResolution(MediaType.APPLICATION_PDF_VALUE, true);
+            case "png" -> new InlineMediaResolution(MediaType.IMAGE_PNG_VALUE, true);
+            case "jpg", "jpeg" -> new InlineMediaResolution(MediaType.IMAGE_JPEG_VALUE, true);
+            case "gif" -> new InlineMediaResolution(MediaType.IMAGE_GIF_VALUE, true);
+            case "webp" -> new InlineMediaResolution("image/webp", true);
+            case "txt", "md", "csv", "log", "java", "py", "c", "cpp", "h", "hpp",
+                 "cs", "js", "ts", "tsx", "jsx", "sql", "json", "xml", "yml",
+                 "yaml", "sh", "ps1", "properties" -> inlineRequested
+                    ? new InlineMediaResolution("text/plain; charset=UTF-8", true)
+                    : new InlineMediaResolution(
+                            MediaTypeFactory.getMediaType(originalName)
+                                    .map(MediaType::toString)
+                                    .orElse(MediaType.TEXT_PLAIN_VALUE),
+                            false
+                    );
+            default -> new InlineMediaResolution(
+                    MediaTypeFactory.getMediaType(originalName != null ? originalName : "")
+                            .map(MediaType::toString)
+                            .orElse(MediaType.APPLICATION_OCTET_STREAM_VALUE),
+                    false
+            );
+        };
     }
 
     public List<String> resolveEffectiveAllowedExtensions(Long assignmentId) {

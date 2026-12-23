@@ -81,11 +81,28 @@ public class HttpDownloadHelper {
             HttpServletRequest request,
             HttpServletResponse response
     ) throws IOException {
+        return streamFile(filePath, originalName, expectedSha256, sizeBytes, contentType, false, request, response);
+    }
+
+    /**
+     * Streams {@code filePath} directly to {@link HttpServletResponse} with configurable
+     * {@code inline} or {@code attachment} {@code Content-Disposition}.
+     */
+    public DownloadOutcome streamFile(
+            Path filePath,
+            String originalName,
+            String expectedSha256,
+            long sizeBytes,
+            String contentType,
+            boolean inlineDisposition,
+            HttpServletRequest request,
+            HttpServletResponse response
+    ) throws IOException {
         long resolvedSize = sizeBytes >= 0 ? sizeBytes : Files.size(filePath);
         String sanitizedName = sanitizeFilename(originalName);
         String normalizedSha256 = normalizeSha256(expectedSha256);
         String etag = formatStrongEtag(normalizedSha256);
-        String contentDisposition = buildContentDisposition(sanitizedName);
+        String contentDisposition = buildContentDisposition(sanitizedName, inlineDisposition);
         String resolvedContentType = (contentType == null || contentType.isBlank())
                 ? MediaType.APPLICATION_OCTET_STREAM_VALUE
                 : contentType.trim();
@@ -215,10 +232,15 @@ public class HttpDownloadHelper {
      * UTF-8 Vietnamese filenames alongside a de-accented ASCII fallback.
      */
     public static String buildContentDisposition(String originalName) {
+        return buildContentDisposition(originalName, false);
+    }
+
+    public static String buildContentDisposition(String originalName, boolean inline) {
         String sanitized = sanitizeFilename(originalName);
         String asciiFallback = toAsciiFallbackFilename(sanitized);
         String encodedUtf8 = encodeRfc5987Value(sanitized);
-        return "attachment; filename=\"" + asciiFallback + "\"; filename*=UTF-8''" + encodedUtf8;
+        String dispositionType = inline ? "inline" : "attachment";
+        return dispositionType + "; filename=\"" + asciiFallback + "\"; filename*=UTF-8''" + encodedUtf8;
     }
 
     private static void applyCommonHeaders(

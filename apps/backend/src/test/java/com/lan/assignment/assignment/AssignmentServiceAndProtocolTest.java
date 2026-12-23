@@ -563,13 +563,32 @@ class AssignmentServiceAndProtocolTest {
 
         assertArrayEquals(content, fullRes.getResponse().getContentAsByteArray());
         String disposition = fullRes.getResponse().getHeader(HttpHeaders.CONTENT_DISPOSITION);
-        assertTrue(disposition != null && disposition.contains("filename*=UTF-8''"),
-                "Content-Disposition must include RFC 5987 UTF-8 filename*");
+        assertTrue(disposition != null && disposition.startsWith("attachment;") && disposition.contains("filename*=UTF-8''"),
+                "Content-Disposition must include attachment and RFC 5987 UTF-8 filename*");
         verify(auditService).log(
                 eq(3L),
                 eq(AuditService.ACTION_DOWNLOAD),
                 eq("ASSIGNMENT_FILE"),
                 eq(501L),
+                any(HttpServletRequest.class),
+                any()
+        );
+
+        // 1b. Xem truc tiep tren man hinh (?inline=true) -> Content-Disposition: inline, application/pdf, khong spam Audit DOWNLOAD
+        clearInvocations(auditService);
+        MvcResult inlineRes = mockMvc.perform(get("/api/v1/assignment-files/501/download")
+                        .param("inline", "true"))
+                .andExpect(status().isOk())
+                .andExpect(header().string(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_PDF_VALUE))
+                .andReturn();
+        String inlineDisposition = inlineRes.getResponse().getHeader(HttpHeaders.CONTENT_DISPOSITION);
+        assertTrue(inlineDisposition != null && inlineDisposition.startsWith("inline;"),
+                "Inline preview must set Content-Disposition: inline");
+        verify(auditService, never()).log(
+                anyLong(),
+                eq(AuditService.ACTION_DOWNLOAD),
+                any(),
+                anyLong(),
                 any(HttpServletRequest.class),
                 any()
         );

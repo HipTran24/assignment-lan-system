@@ -84,14 +84,213 @@
   border: 1px solid var(--line);
   margin-top: 10px;
   gap: var(--space-12);
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+.resource--active {
+  border-color: var(--color-primary);
+  background: #f8fafc;
 }
 .resource:hover,
 .submitted-file:hover {
   background: var(--color-bg);
 }
-.resource svg,
+.resource-meta {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+}
+.resource-meta strong {
+  font-weight: 600;
+}
+.resource-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  flex-wrap: wrap;
+}
 .submitted-file svg:last-child {
   margin-left: auto;
+}
+.prompt-viewer {
+  margin-top: 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+  background: #f8fafc;
+}
+.prompt-viewer-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 10px 14px;
+  background: #ffffff;
+  border-bottom: 1px solid var(--line);
+}
+.prompt-viewer-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  color: var(--navy);
+  font-size: var(--font-size-meta);
+}
+.prompt-viewer-title strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.prompt-viewer-title small {
+  color: var(--muted);
+  white-space: nowrap;
+}
+.prompt-viewer-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.prompt-toolbar-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: #ffffff;
+  color: var(--navy);
+  font-size: 12px;
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.prompt-toolbar-btn:hover {
+  background: var(--color-bg);
+  border-color: var(--color-border-strong);
+}
+.prompt-preview-iframe {
+  display: block;
+  width: 100%;
+  height: min(74dvh, 720px);
+  min-height: 520px;
+  border: 0;
+  background: #e2e8f0;
+}
+.prompt-preview-iframe--expanded {
+  height: calc(90dvh - 58px);
+}
+.prompt-preview-image-wrap {
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: #f1f5f9;
+}
+.prompt-preview-image {
+  max-width: 100%;
+  max-height: 680px;
+  object-fit: contain;
+  border-radius: 8px;
+}
+.prompt-preview-image--expanded {
+  max-height: calc(90dvh - 90px);
+}
+.prompt-preview-text {
+  margin: 0;
+  padding: 16px;
+  max-height: 640px;
+  overflow: auto;
+  background: #ffffff;
+  color: #0f172a;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 13px;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.prompt-preview-text--expanded {
+  max-height: calc(90dvh - 58px);
+}
+.prompt-preview-docx {
+  padding: 20px 24px;
+  max-height: 680px;
+  overflow: auto;
+  background: #ffffff;
+  color: #0f172a;
+}
+.prompt-preview-docx--expanded {
+  max-height: calc(90dvh - 58px);
+}
+.prompt-docx-heading {
+  margin: 14px 0 6px;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--navy);
+}
+.prompt-docx-paragraph {
+  margin: 0 0 10px;
+  font-size: 14px;
+  line-height: 1.75;
+  white-space: pre-line;
+}
+.prompt-docx-table-wrap {
+  margin: 12px 0;
+  overflow-x: auto;
+}
+.prompt-docx-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.prompt-docx-table td {
+  border: 1px solid var(--line);
+  padding: 8px 10px;
+  vertical-align: top;
+  white-space: pre-line;
+}
+.prompt-preview-fallback {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 32px 20px;
+  text-align: center;
+  color: var(--muted);
+  background: #ffffff;
+}
+.prompt-preview-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 8px;
+  background: var(--navy);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: none;
+}
+.prompt-fullscreen-dialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(1160px, calc(100vw - 24px));
+  height: 90dvh;
+  max-height: 90dvh;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 14px;
+}
+.prompt-fullscreen-dialog::backdrop {
+  background: #0f172a73;
+  backdrop-filter: blur(2px);
+}
+html:has(.prompt-fullscreen-dialog[open]) {
+  overflow: hidden;
 }
 .resource b {
   display: grid;

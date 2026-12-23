@@ -1,6 +1,6 @@
 import './detail.css';
 
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import {
   X,
@@ -16,9 +16,67 @@ import {
   Copy,
   FileText,
   CheckCircle2,
+  Eye,
+  EyeOff,
+  ExternalLink,
+  Maximize2,
 } from 'lucide-react';
-import { type AssignmentDetailDto, type SubmissionDto } from '../../mocks';
+import {
+  type AssignmentDetailDto,
+  type AssignmentFileDto,
+  type SubmissionDto,
+} from '../../mocks';
 import { StatusBadge, StatCard, EmptyState } from '../../components/ui-kit';
+import { parseDocxBuffer, type DocxBlock } from '../../utils/docxPreview';
+
+type PreviewKind = 'pdf' | 'image' | 'docx' | 'text' | 'none';
+
+const IMAGE_EXTENSIONS = new Set(['png', 'jpg', 'jpeg', 'gif', 'webp']);
+const TEXT_EXTENSIONS = new Set([
+  'txt',
+  'md',
+  'csv',
+  'log',
+  'java',
+  'py',
+  'c',
+  'cpp',
+  'h',
+  'hpp',
+  'cs',
+  'js',
+  'ts',
+  'tsx',
+  'jsx',
+  'sql',
+  'json',
+  'xml',
+  'yml',
+  'yaml',
+  'sh',
+  'ps1',
+  'properties',
+]);
+
+function getExtension(filename: string): string {
+  const parts = filename.split('.');
+  return parts.length > 1 ? (parts.pop() ?? '').trim().toLowerCase() : '';
+}
+
+function getPreviewKind(filename: string): PreviewKind {
+  const ext = getExtension(filename);
+  if (ext === 'pdf') return 'pdf';
+  if (IMAGE_EXTENSIONS.has(ext)) return 'image';
+  if (ext === 'docx') return 'docx';
+  if (TEXT_EXTENSIONS.has(ext)) return 'text';
+  return 'none';
+}
+
+function buildInlineUrl(downloadUrl: string): string {
+  if (!downloadUrl || downloadUrl === '#') return downloadUrl;
+  const sep = downloadUrl.includes('?') ? '&' : '?';
+  return `${downloadUrl}${sep}inline=true`;
+}
 
 const date = (value: string) =>
   new Date(value)
@@ -35,6 +93,297 @@ const size = (n: number) =>
   n >= 1048576
     ? (n / 1048576).toFixed(2) + ' MiB'
     : Math.ceil(n / 1024) + ' KiB';
+
+function PromptFilePreviewContent({
+  file,
+  expanded = false,
+}: {
+  file: AssignmentFileDto;
+  expanded?: boolean;
+}) {
+  const kind = getPreviewKind(file.originalName);
+  const inlineUrl = buildInlineUrl(file.downloadUrl);
+  const isMockUrl = !file.downloadUrl || file.downloadUrl === '#';
+
+  const [loadingContent, setLoadingContent] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [textContent, setTextContent] = useState<string>('');
+  const [docxBlocks, setDocxBlocks] = useState<DocxBlock[]>([]);
+
+  useEffect(() => {
+    if (isMockUrl || (kind !== 'text' && kind !== 'docx')) {
+      setLoadingContent(false);
+      setLoadError(null);
+      setTextContent('');
+      setDocxBlocks([]);
+      return;
+    }
+
+    let cancelled = false;
+    setLoadingContent(true);
+    setLoadError(null);
+
+    const targetUrl = kind === 'text' ? inlineUrl : file.downloadUrl;
+    fetch(targetUrl, { credentials: 'include' })
+      .then(async (res) => {
+        if (!res.ok) {
+          throw new Error(`Không thể tải nội dung đề bài (HTTP ${res.status}).`);
+        }
+        if (kind === 'text') {
+          const txt = await res.text();
+          if (!cancelled) {
+            setTextContent(
+              txt.length > 200_000
+                ? txt.slice(0, 200_000) + '\n\n… (Nội dung quá dài, vui lòng tải tệp để xem đầy đủ)'
+                : txt,
+            );
+          }
+        } else {
+          const buf = await res.arrayBuffer();
+          const blocks = parseDocxBuffer(buf);
+          if (!cancelled) {
+            setDocxBlocks(blocks);
+          }
+        }
+      })
+      .catch((err: unknown) => {
+        if (!cancelled) {
+          setLoadError(
+            err instanceof Error
+              ? err.message
+              : 'Không thể hiển thị trực tiếp tệp này.',
+          );
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setLoadingContent(false);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [file.fileId, file.downloadUrl, inlineUrl, isMockUrl, kind]);
+
+  if (isMockUrl) {
+    return (
+      <div className="prompt-preview-fallback">
+        <FileText size={28} />
+        <p>Chế độ xem mẫu: tệp {file.originalName} sẽ hiển thị trực tiếp tại đây trên máy chủ thật.</p>
+      </div>
+    );
+  }
+
+  if (kind === 'pdf') {
+    return (
+      <iframe
+        key={file.fileId}
+        src={`${inlineUrl}#view=FitH`}
+        title={`Xem trực tiếp đề bài ${file.originalName}`}
+        className={
+          expanded
+            ? 'prompt-preview-iframe prompt-preview-iframe--expanded'
+            : 'prompt-preview-iframe'
+        }
+      />
+    );
+  }
+
+  if (kind === 'image') {
+    return (
+      <div className="prompt-preview-image-wrap">
+        <img
+          src={inlineUrl}
+          alt={file.originalName}
+          className={
+            expanded
+              ? 'prompt-preview-image prompt-preview-image--expanded'
+              : 'prompt-preview-image'
+          }
+        />
+      </div>
+    );
+  }
+
+  if (kind === 'text' || kind === 'docx') {
+    if (loadingContent) {
+      return (
+        <div className="prompt-preview-fallback">
+          <p>Đang tải nội dung đề bài…</p>
+        </div>
+      );
+    }
+    if (loadError) {
+      return (
+        <div className="prompt-preview-fallback">
+          <p>{loadError}</p>
+          <a
+            href={file.downloadUrl}
+            download={file.originalName}
+            className="prompt-preview-btn"
+          >
+            <Download size={15} />
+            Tải tệp về máy
+          </a>
+        </div>
+      );
+    }
+
+    if (kind === 'text') {
+      return (
+        <pre
+          className={
+            expanded
+              ? 'prompt-preview-text prompt-preview-text--expanded'
+              : 'prompt-preview-text'
+          }
+        >
+          {textContent || '(Tệp trống)'}
+        </pre>
+      );
+    }
+
+    return (
+      <div
+        className={
+          expanded
+            ? 'prompt-preview-docx prompt-preview-docx--expanded'
+            : 'prompt-preview-docx'
+        }
+      >
+        {docxBlocks.length === 0 ? (
+          <p className="text-sm text-[var(--color-text-muted)]">
+            Không trích xuất được văn bản từ tệp này. Bạn có thể bấm Tải về để mở bằng Word.
+          </p>
+        ) : (
+          docxBlocks.map((block, idx) =>
+            block.kind === 'paragraph' ? (
+              block.heading ? (
+                <h4 key={idx} className="prompt-docx-heading">
+                  {block.text}
+                </h4>
+              ) : (
+                <p key={idx} className="prompt-docx-paragraph">
+                  {block.text}
+                </p>
+              )
+            ) : (
+              <div key={idx} className="prompt-docx-table-wrap">
+                <table className="prompt-docx-table">
+                  <tbody>
+                    {block.rows.map((row, rIdx) => (
+                      <tr key={rIdx}>
+                        {row.map((cell, cIdx) => (
+                          <td key={cIdx}>{cell}</td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ),
+          )
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <div className="prompt-preview-fallback">
+      <FileText size={28} />
+      <p>
+        Định dạng <strong>.{getExtension(file.originalName).toUpperCase()}</strong> là tệp nén/nhị phân nên không hiển thị trực tiếp.
+      </p>
+      <a
+        href={file.downloadUrl}
+        download={file.originalName}
+        className="prompt-preview-btn"
+      >
+        <Download size={15} />
+        Tải xuống {file.originalName}
+      </a>
+    </div>
+  );
+}
+
+function ExpandedPreviewDialog({
+  file,
+  onClose,
+}: {
+  file: AssignmentFileDto;
+  onClose: () => void;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const kind = getPreviewKind(file.originalName);
+  const inlineUrl = buildInlineUrl(file.downloadUrl);
+
+  useEffect(() => {
+    const dialog = ref.current;
+    if (!dialog) return;
+    if (!dialog.open) dialog.showModal();
+    return () => {
+      if (dialog.open) dialog.close();
+    };
+  }, []);
+
+  return (
+    <dialog
+      ref={ref}
+      className="panel prompt-fullscreen-dialog"
+      aria-labelledby="expanded-prompt-title"
+      onCancel={(e) => {
+        e.preventDefault();
+        onClose();
+      }}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) {
+          onClose();
+        }
+      }}
+    >
+      <div className="prompt-viewer-toolbar">
+        <div className="prompt-viewer-title">
+          <FileText size={16} />
+          <strong id="expanded-prompt-title">{file.originalName}</strong>
+          <small>{size(file.sizeBytes)}</small>
+        </div>
+        <div className="prompt-viewer-actions">
+          {(kind === 'pdf' || kind === 'image' || kind === 'text') &&
+            file.downloadUrl !== '#' && (
+              <a
+                href={inlineUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="prompt-toolbar-btn"
+              >
+                <ExternalLink size={14} />
+                Mở tab mới
+              </a>
+            )}
+          <a
+            href={file.downloadUrl}
+            download={file.originalName}
+            className="prompt-toolbar-btn"
+          >
+            <Download size={14} />
+            Tải về
+          </a>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Đóng khung phóng to"
+            className="prompt-toolbar-btn"
+          >
+            <X size={15} />
+            Đóng
+          </button>
+        </div>
+      </div>
+      <PromptFilePreviewContent file={file} expanded />
+    </dialog>
+  );
+}
 
 function Resubmit({
   title,
@@ -183,9 +532,30 @@ export default function AssignmentDetail({
   backToClass?: string;
   renderUpload?: (onDismiss?: () => void) => ReactNode;
 }) {
+  const defaultPreviewFile = useMemo(
+    () =>
+      a.files.find((f) => getPreviewKind(f.originalName) !== 'none') ?? null,
+    [a.files],
+  );
+
+  const [activePreviewFileId, setActivePreviewFileId] = useState<number | null>(
+    () => defaultPreviewFile?.fileId ?? null,
+  );
+  const [expandedPreview, setExpandedPreview] = useState(false);
+
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [a.assignmentId]);
+
+  useEffect(() => {
+    setActivePreviewFileId(defaultPreviewFile?.fileId ?? null);
+    setExpandedPreview(false);
+  }, [a.assignmentId, defaultPreviewFile?.fileId]);
+
+  const activePreviewFile = useMemo(
+    () => a.files.find((f) => f.fileId === activePreviewFileId) ?? null,
+    [a.files, activePreviewFileId],
+  );
 
   const [editing, setEditing] = useState(false);
   const { hash, search } = useLocation();
@@ -264,29 +634,111 @@ export default function AssignmentDetail({
                   <h3>
                     Tệp đính kèm <span>{a.files.length}</span>
                   </h3>
-                  {a.files.map((f) => (
-                    <a
-                      key={f.fileId}
-                      className="resource"
-                      href={f.downloadUrl}
-                      download={f.originalName}
-                      title="Tải xuống"
-                    >
-                      <b
-                        data-ext={f.originalName
-                          .split('.')
-                          .pop()
-                          ?.toLowerCase()}
+                  {a.files.map((f) => {
+                    const ext = getExtension(f.originalName);
+                    const previewable = getPreviewKind(f.originalName) !== 'none';
+                    const isViewing = activePreviewFile?.fileId === f.fileId;
+                    return (
+                      <div
+                        key={f.fileId}
+                        className={
+                          'resource' + (isViewing ? ' resource--active' : '')
+                        }
+                        onClick={() => {
+                          if (previewable) {
+                            setActivePreviewFileId((prev) =>
+                              prev === f.fileId ? prev : f.fileId,
+                            );
+                          }
+                        }}
                       >
-                        {f.originalName.split('.').pop()?.toUpperCase()}
-                      </b>
-                      <span>
-                        <strong>{f.originalName}</strong>
-                        <small>{size(f.sizeBytes)}</small>
-                      </span>
-                      <Download size={18} />
-                    </a>
-                  ))}
+                        <b data-ext={ext}>{ext.toUpperCase() || 'FILE'}</b>
+                        <span className="resource-meta">
+                          <strong>{f.originalName}</strong>
+                          <small>{size(f.sizeBytes)}</small>
+                        </span>
+                        <div
+                          className="resource-actions"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          {previewable && (
+                            <button
+                              type="button"
+                              className="prompt-toolbar-btn"
+                              onClick={() =>
+                                setActivePreviewFileId((prev) =>
+                                  prev === f.fileId ? null : f.fileId,
+                                )
+                              }
+                            >
+                              {isViewing ? (
+                                <>
+                                  <EyeOff size={14} />
+                                  Ẩn đề
+                                </>
+                              ) : (
+                                <>
+                                  <Eye size={14} />
+                                  Xem đề
+                                </>
+                              )}
+                            </button>
+                          )}
+                          <a
+                            href={f.downloadUrl}
+                            download={f.originalName}
+                            className="prompt-toolbar-btn"
+                            title={`Tải xuống ${f.originalName}`}
+                          >
+                            <Download size={14} />
+                            Tải về
+                          </a>
+                        </div>
+                      </div>
+                    );
+                  })}
+
+                  {activePreviewFile && (
+                    <div className="prompt-viewer">
+                      <div className="prompt-viewer-toolbar">
+                        <div className="prompt-viewer-title">
+                          <FileText size={16} />
+                          <strong>{activePreviewFile.originalName}</strong>
+                          <small>{size(activePreviewFile.sizeBytes)}</small>
+                        </div>
+                        <div className="prompt-viewer-actions">
+                          <button
+                            type="button"
+                            onClick={() => setExpandedPreview(true)}
+                            className="prompt-toolbar-btn"
+                          >
+                            <Maximize2 size={14} />
+                            Phóng to
+                          </button>
+                          {(getPreviewKind(activePreviewFile.originalName) ===
+                            'pdf' ||
+                            getPreviewKind(activePreviewFile.originalName) ===
+                              'image' ||
+                            getPreviewKind(activePreviewFile.originalName) ===
+                              'text') &&
+                            activePreviewFile.downloadUrl !== '#' && (
+                              <a
+                                href={buildInlineUrl(
+                                  activePreviewFile.downloadUrl,
+                                )}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="prompt-toolbar-btn"
+                              >
+                                <ExternalLink size={14} />
+                                Mở tab mới
+                              </a>
+                            )}
+                        </div>
+                      </div>
+                      <PromptFilePreviewContent file={activePreviewFile} />
+                    </div>
+                  )}
                 </>
               )}
             </div>
@@ -432,6 +884,12 @@ export default function AssignmentDetail({
           </StatCard>
         )}
       </div>
+      {expandedPreview && activePreviewFile && (
+        <ExpandedPreviewDialog
+          file={activePreviewFile}
+          onClose={() => setExpandedPreview(false)}
+        />
+      )}
       {student && editing && latest && !closed && (
         <Resubmit title={heading} onDismiss={dismiss}>
           {uploader}
