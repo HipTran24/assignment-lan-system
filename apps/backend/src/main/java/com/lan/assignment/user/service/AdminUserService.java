@@ -19,7 +19,11 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -229,6 +233,51 @@ public class AdminUserService {
         );
 
         return new CreateUserResponse(toDto(created, Instant.now()), rawPassword, enrolled);
+    }
+
+    @Transactional
+    public BulkImportStudentsResponse importStudentsFromFile(
+            MultipartFile file,
+            Long classId,
+            HttpServletRequest httpRequest
+    ) {
+        if (file == null || file.isEmpty()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "EMPTY_IMPORT_FILE",
+                    "Tệp tải lên đang trống. Vui lòng chọn tệp .xlsx, .csv hoặc .txt hợp lệ.");
+        }
+        String originalName = file.getOriginalFilename() != null
+                ? file.getOriginalFilename().trim().toLowerCase(Locale.ROOT)
+                : "";
+        if (originalName.endsWith(".xls")) {
+            throw new ApiException(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "UNSUPPORTED_XLS_LEGACY",
+                    "Định dạng Excel cũ (.xls) không được hỗ trợ. Vui lòng lưu tệp dưới dạng .xlsx hoặc .csv.");
+        }
+
+        String extractedText;
+        try {
+            boolean isXlsx = originalName.endsWith(".xlsx")
+                    || "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                    .equalsIgnoreCase(file.getContentType());
+            if (!isXlsx) {
+                byte[] bytes = file.getBytes();
+                if (bytes.length >= 4 && bytes[0] == 0x50 && bytes[1] == 0x4B && bytes[2] == 0x03 && bytes[3] == 0x04) {
+                    isXlsx = true;
+                } else {
+                    extractedText = new String(bytes, StandardCharsets.UTF_8);
+                    return importStudents(new BulkImportStudentsRequest(extractedText, classId), httpRequest);
+                }
+            }
+            try (InputStream in = file.getInputStream()) {
+                extractedText = XlsxRosterParser.parseXlsxToTsv(in);
+            }
+        } catch (ApiException ex) {
+            throw ex;
+        } catch (IOException ex) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "FILE_READ_ERROR",
+                    "Không thể đọc nội dung tệp danh sách sinh viên.");
+        }
+
+        return importStudents(new BulkImportStudentsRequest(extractedText, classId), httpRequest);
     }
 
     @Transactional

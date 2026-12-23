@@ -398,6 +398,29 @@ export const adminUserApi = {
     return data;
   },
 
+  async importStudentsFile(
+    file: File,
+    classId?: number | null,
+  ): Promise<BulkImportStudentsResult> {
+    if (isMockMode()) {
+      const { parseXlsxFileToTsv } = await import('../utils/xlsxRoster');
+      const isXlsx = file.name.toLowerCase().endsWith('.xlsx');
+      const text = isXlsx ? await parseXlsxFileToTsv(file) : await file.text();
+      return mockApi.importAdminStudents(text, classId ?? null);
+    }
+    const formData = new FormData();
+    formData.append('file', file);
+    if (classId != null) {
+      formData.append('classId', String(classId));
+    }
+    const { data } = await apiClient.post<BulkImportStudentsResult>(
+      '/admin/users/import-students-file',
+      formData,
+      { headers: { 'Content-Type': 'multipart/form-data' } },
+    );
+    return data;
+  },
+
   async updateStatus(
     userId: number,
     active: boolean,

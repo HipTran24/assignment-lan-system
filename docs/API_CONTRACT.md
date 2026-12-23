@@ -68,7 +68,8 @@ Request: `{ "currentPassword": "...", "newPassword": "..." }` → `200 OK` (`Use
 
 ### `GET /api/v1/admin/users` *(`ADMIN`)* → danh sách tài khoản (`userId`, `username`, `fullName`, `role`, `studentCode`, `email`, `active`, `locked`)
 ### `POST /api/v1/admin/users` *(`ADMIN`)* → `201 Created` (tạo lẻ Giảng viên hoặc Sinh viên)
-### `POST /api/v1/admin/users/import-students` *(`ADMIN`)* → nhập danh sách sinh viên hàng loạt từ Excel/CSV (`Username = Password = MSSV`) kèm tùy chọn gắn lớp
+### `POST /api/v1/admin/users/import-students` *(`ADMIN`)* → nhập danh sách sinh viên hàng loạt từ văn bản Excel/CSV (`Username = Password = MSSV`) kèm tùy chọn gắn lớp
+### `POST /api/v1/admin/users/import-students-file` *(`ADMIN`, `multipart/form-data`)* → tải lên trực tiếp tệp **`.xlsx`**, `.csv`, `.tsv` hoặc `.txt` kèm `classId` tùy chọn
 ### `PATCH /api/v1/admin/users/{userId}/status` *(`ADMIN`)* → khóa / mở khóa tài khoản (tự động hủy phiên đang mở)
 ### `POST /api/v1/admin/users/{userId}/reset-password` *(`ADMIN`)* → đặt lại mật khẩu tài khoản
 

@@ -5,6 +5,7 @@ import {
   useRef,
   useState,
   type ChangeEvent,
+  type DragEvent,
   type FormEvent,
 } from 'react';
 import {
@@ -13,6 +14,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Copy,
+  FileSpreadsheet,
   FileUp,
   GraduationCap,
   KeyRound,
@@ -43,6 +45,7 @@ import { useConnection } from '../features/LivePage';
 import AppShell from '../layouts/AppShell';
 import type { ClassSummaryDto, Role } from '../mocks';
 import { useAuth } from '../stores/authStore';
+import { parseXlsxFileToTsv } from '../utils/xlsxRoster';
 
 const PAGE_SIZE = 15;
 
@@ -115,11 +118,13 @@ export default function AdminSectionPlaceholder({
   const [createBusy, setCreateBusy] = useState(false);
   const [createError, setCreateError] = useState<ApiProblemDetail | null>(null);
 
-  // Modal Nhap danh sach sinh vien hang loat (Excel / CSV / TXT)
+  // Modal Nhap danh sach sinh vien hang loat (Excel .xlsx / CSV / TXT)
   const importDialogRef = useRef<HTMLDialogElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [importOpen, setImportOpen] = useState(false);
   const [importText, setImportText] = useState('');
+  const [importFileName, setImportFileName] = useState('');
+  const [importDragActive, setImportDragActive] = useState(false);
   const [importClassId, setImportClassId] = useState('');
   const [importBusy, setImportBusy] = useState(false);
   const [importError, setImportError] = useState<ApiProblemDetail | null>(null);
@@ -255,6 +260,8 @@ export default function AdminSectionPlaceholder({
 
   const openImportModal = () => {
     setImportText('');
+    setImportFileName('');
+    setImportDragActive(false);
     setImportClassId('');
     setImportError(null);
     setImportOpen(true);
@@ -300,22 +307,67 @@ export default function AdminSectionPlaceholder({
     }
   };
 
+  const loadImportFile = async (file: File) => {
+    const lower = file.name.toLowerCase();
+    if (lower.endsWith('.xls')) {
+      setImportError({
+        status: 415,
+        code: 'UNSUPPORTED_XLS_LEGACY',
+        title: 'Định dạng .xls cũ chưa hỗ trợ',
+        detail: 'Vui lòng lưu tệp Excel sang định dạng .xlsx hoặc .csv rồi chọn lại.',
+        timestamp: new Date().toISOString(),
+      });
+      return;
+    }
+    try {
+      const isXlsx =
+        lower.endsWith('.xlsx') ||
+        file.type ===
+          'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+      const content = isXlsx
+        ? await parseXlsxFileToTsv(file)
+        : await file.text();
+      if (!content.trim()) {
+        setImportError({
+          status: 400,
+          code: 'EMPTY_IMPORT_FILE',
+          title: 'Tệp không có dữ liệu',
+          detail: `Không tìm thấy dòng danh sách sinh viên nào trong tệp "${file.name}".`,
+          timestamp: new Date().toISOString(),
+        });
+        return;
+      }
+      setImportText(content);
+      setImportFileName(file.name);
+      setImportError(null);
+    } catch (err) {
+      setImportError({
+        status: 400,
+        code: 'FILE_READ_ERROR',
+        title: 'Không đọc được tệp danh sách',
+        detail:
+          err instanceof Error
+            ? err.message
+            : 'Vui lòng chọn tệp Excel (.xlsx) hoặc tệp văn bản (.csv, .txt) hợp lệ.',
+        timestamp: new Date().toISOString(),
+      });
+    }
+  };
+
   const handlePickImportFile = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
-    try {
-      const content = await file.text();
-      setImportText(content);
-      setImportError(null);
-    } catch {
-      setImportError({
-        status: 400,
-        code: 'FILE_READ_ERROR',
-        title: 'Không đọc được tệp',
-        detail: 'Vui lòng chọn tệp văn bản (.csv, .tsv hoặc .txt) mã hóa UTF-8.',
-        timestamp: new Date().toISOString(),
-      });
+    await loadImportFile(file);
+  };
+
+  const handleDropImportFile = async (e: DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    setImportDragActive(false);
+    if (importBusy) return;
+    const file = e.dataTransfer.files?.[0];
+    if (file) {
+      await loadImportFile(file);
     }
   };
 
@@ -895,7 +947,7 @@ export default function AdminSectionPlaceholder({
         </form>
       </dialog>
 
-      {/* Modal 2: Nhap danh sach sinh vien hang loat (Excel / CSV / TXT) */}
+      {/* Modal 2: Nhap danh sach sinh vien hang loat (Excel .xlsx / CSV / TXT) */}
       <dialog
         ref={importDialogRef}
         onCancel={(e) => {
@@ -908,8 +960,8 @@ export default function AdminSectionPlaceholder({
           <div>
             <h2 className="text-lg font-semibold">Nhập danh sách sinh viên</h2>
             <p className="mt-0.5 text-xs text-[var(--color-text-muted)]">
-              Dán trực tiếp các dòng copy từ Excel hoặc chọn tệp CSV/TXT. Tên đăng
-              nhập và mật khẩu mặc định là Mã số sinh viên.
+              Chọn hoặc kéo thả tệp Excel (<strong>.xlsx</strong>), <strong>.csv</strong>,{' '}
+              <strong>.txt</strong> hoặc dán trực tiếp các dòng copy từ Excel.
             </p>
           </div>
           <button
@@ -932,12 +984,32 @@ export default function AdminSectionPlaceholder({
             />
           )}
 
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
+          <div
+            onDragEnter={(e) => {
+              e.preventDefault();
+              if (!importBusy) setImportDragActive(true);
+            }}
+            onDragOver={(e) => {
+              e.preventDefault();
+              if (!importBusy) setImportDragActive(true);
+            }}
+            onDragLeave={(e) => {
+              e.preventDefault();
+              setImportDragActive(false);
+            }}
+            onDrop={(e) => void handleDropImportFile(e)}
+            className={
+              'flex flex-wrap items-center justify-between gap-2 rounded-xl border border-dashed px-3.5 py-2.5 transition-colors ' +
+              (importDragActive
+                ? 'border-[var(--color-primary)] bg-[var(--color-primary-soft)]'
+                : 'border-[var(--color-border-strong)] bg-[var(--color-bg)]')
+            }
+          >
+            <div className="flex flex-wrap items-center gap-2">
               <input
                 ref={fileInputRef}
                 type="file"
-                accept=".csv,.tsv,.txt,text/plain,text/csv"
+                accept=".xlsx,.csv,.tsv,.txt,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/plain,text/csv"
                 onChange={(e) => void handlePickImportFile(e)}
                 className="sr-only"
               />
@@ -947,17 +1019,25 @@ export default function AdminSectionPlaceholder({
                 onClick={() => fileInputRef.current?.click()}
                 className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[var(--color-border-strong)] bg-white px-3 text-xs font-medium hover:bg-slate-50"
               >
-                <FileUp size={14} aria-hidden="true" />
-                Chọn tệp (.csv, .txt)
+                <FileSpreadsheet size={14} className="text-[var(--color-primary)]" aria-hidden="true" />
+                Chọn tệp (.xlsx, .csv, .txt)
               </button>
+              {importFileName && (
+                <span className="inline-flex items-center gap-1 rounded-md bg-white px-2.5 py-1 text-xs font-medium text-[var(--color-primary)] border border-[var(--color-border)]">
+                  {importFileName}
+                </span>
+              )}
               {importText && (
                 <button
                   type="button"
                   disabled={importBusy}
-                  onClick={() => setImportText('')}
-                  className="h-9 rounded-lg px-2.5 text-xs font-medium text-[var(--color-text-muted)] hover:bg-slate-100"
+                  onClick={() => {
+                    setImportText('');
+                    setImportFileName('');
+                  }}
+                  className="h-8 rounded-lg px-2 text-xs font-medium text-[var(--color-text-muted)] hover:bg-slate-200/60"
                 >
-                  Xóa nội dung
+                  Xóa
                 </button>
               )}
             </div>
@@ -972,7 +1052,10 @@ export default function AdminSectionPlaceholder({
               rows={9}
               required
               value={importText}
-              onChange={(e) => setImportText(e.target.value)}
+              onChange={(e) => {
+                setImportText(e.target.value);
+                if (importFileName) setImportFileName('');
+              }}
               placeholder={
                 '2380600016\tNguyễn Tấn\tAn\n2380600176\tTrần Gia\tBảo\n2380600636\tTrần Thanh\tHiệp'
               }

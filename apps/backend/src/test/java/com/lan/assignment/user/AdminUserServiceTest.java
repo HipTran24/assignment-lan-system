@@ -20,12 +20,17 @@ import com.lan.assignment.user.service.AdminUserService.UpdateUserStatusRequest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
+import java.io.ByteArrayOutputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipOutputStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -178,5 +183,118 @@ class AdminUserServiceTest {
         var reset = adminUserService.resetPassword(11L, new AdminResetPasswordRequest(""), null);
         assertThat(reset.newPassword()).isEqualTo("2380600636");
         assertThat(passwordEncoder.matches("2380600636", student.getPasswordHash())).isTrue();
+    }
+
+    @Test
+    void importStudentsFromXlsxFileShouldExtractColumnsFromMultiColumnWorkbook() throws Exception {
+        when(userRepository.findAll()).thenReturn(List.of());
+        AtomicLong seq = new AtomicLong(200L);
+        when(userRepository.saveAll(any())).thenAnswer(inv -> {
+            List<User> list = inv.getArgument(0);
+            list.forEach(u -> u.setUserId(seq.incrementAndGet()));
+            return list;
+        });
+
+        byte[] xlsxBytes = buildSampleUniversityXlsx();
+        MockMultipartFile xlsxFile = new MockMultipartFile(
+                "file",
+                "danh-sach-lop-23dthd.xlsx",
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                xlsxBytes
+        );
+
+        var res = adminUserService.importStudentsFromFile(xlsxFile, null, null);
+        assertThat(res.totalParsed()).isEqualTo(2);
+        assertThat(res.createdCount()).isEqualTo(2);
+        assertThat(res.invalidLines()).isEmpty();
+        assertThat(res.createdStudents()).hasSize(2);
+        assertThat(res.createdStudents().get(0).username()).isEqualTo("2380600636");
+        assertThat(res.createdStudents().get(0).fullName()).isEqualTo("Trần Thanh Hiệp");
+        assertThat(res.createdStudents().get(0).email()).isEqualTo("hiep@example.edu.vn");
+        assertThat(res.createdStudents().get(1).username()).isEqualTo("2380600016");
+        assertThat(res.createdStudents().get(1).fullName()).isEqualTo("Nguyễn Tấn An");
+    }
+
+    private static byte[] buildSampleUniversityXlsx() throws Exception {
+        String workbookXml = """
+                <?xml version="1.0" encoding="UTF-8"?>
+                <workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"
+                          xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+                  <sheets>
+                    <sheet name="DanhSachSV" sheetId="1" r:id="rId1"/>
+                  </sheets>
+                </workbook>
+                """;
+        String relsXml = """
+                <?xml version="1.0" encoding="UTF-8"?>
+                <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+                  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>
+                </Relationships>
+                """;
+        String sharedStringsXml = """
+                <?xml version="1.0" encoding="UTF-8"?>
+                <sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" count="12" uniqueCount="12">
+                  <si><t>DANH SÁCH SINH VIÊN LỚP HỌC PHẦN</t></si>
+                  <si><t>STT</t></si>
+                  <si><t>Mã SV</t></si>
+                  <si><t>Họ đệm</t></si>
+                  <si><t>Tên</t></si>
+                  <si><t>Lớp</t></si>
+                  <si><t>Ngày sinh</t></si>
+                  <si><t>Email</t></si>
+                  <si><t>Trần Thanh</t></si>
+                  <si><t>Hiệp</t></si>
+                  <si><t>23DTHD5</t></si>
+                  <si><t>15/05/2005</t></si>
+                </sst>
+                """;
+        String sheet1Xml = """
+                <?xml version="1.0" encoding="UTF-8"?>
+                <worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+                  <sheetData>
+                    <row r="1"><c r="A1" t="s"><v>0</v></c></row>
+                    <row r="3">
+                      <c r="A3" t="s"><v>1</v></c>
+                      <c r="B3" t="s"><v>2</v></c>
+                      <c r="C3" t="s"><v>3</v></c>
+                      <c r="D3" t="s"><v>4</v></c>
+                      <c r="E3" t="s"><v>5</v></c>
+                      <c r="F3" t="s"><v>6</v></c>
+                      <c r="G3" t="s"><v>7</v></c>
+                    </row>
+                    <row r="4">
+                      <c r="A4"><v>1</v></c>
+                      <c r="B4"><v>2.380600636E9</v></c>
+                      <c r="C4" t="s"><v>8</v></c>
+                      <c r="D4" t="s"><v>9</v></c>
+                      <c r="E4" t="s"><v>10</v></c>
+                      <c r="F4" t="s"><v>11</v></c>
+                      <c r="G4" t="inlineStr"><is><t>hiep@example.edu.vn</t></is></c>
+                    </row>
+                    <row r="5">
+                      <c r="A5"><v>2</v></c>
+                      <c r="B5"><v>2380600016</v></c>
+                      <c r="C5" t="inlineStr"><is><t>Nguyễn Tấn</t></is></c>
+                      <c r="D5" t="inlineStr"><is><t>An</t></is></c>
+                      <c r="E5" t="s"><v>10</v></c>
+                    </row>
+                  </sheetData>
+                </worksheet>
+                """;
+
+        ByteArrayOutputStream bos = new ByteArrayOutputStream();
+        try (ZipOutputStream zos = new ZipOutputStream(bos, StandardCharsets.UTF_8)) {
+            putEntry(zos, "xl/workbook.xml", workbookXml);
+            putEntry(zos, "xl/_rels/workbook.xml.rels", relsXml);
+            putEntry(zos, "xl/sharedStrings.xml", sharedStringsXml);
+            putEntry(zos, "xl/worksheets/sheet1.xml", sheet1Xml);
+        }
+        return bos.toByteArray();
+    }
+
+    private static void putEntry(ZipOutputStream zos, String name, String xml) throws Exception {
+        zos.putNextEntry(new ZipEntry(name));
+        zos.write(xml.getBytes(StandardCharsets.UTF_8));
+        zos.closeEntry();
     }
 }
