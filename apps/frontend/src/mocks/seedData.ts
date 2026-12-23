@@ -101,9 +101,13 @@ export interface ClassMemberDto {
 export interface AuditLogDto {
   logId: number;
   actorId: number | null;
+  actorUsername?: string | null;
+  actorRole?: string | null;
   action: string;
   targetType: string | null;
   targetId: number | null;
+  targetUsername?: string | null;
+  targetRole?: string | null;
   ipAddress: string | null;
   description: string | null;
   createdAt: string;

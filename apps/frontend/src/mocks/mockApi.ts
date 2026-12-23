@@ -158,15 +158,26 @@ const SEED_AUDIT_EVENTS: ReadonlyArray<{
   },
 ];
 
+const MOCK_USERS_BY_ID: Record<number, { username: string; role: string }> = {
+  1: { username: 'admin', role: 'ADMIN' },
+  2: { username: 'gv.nguyen', role: 'TEACHER' },
+  3: { username: '2380600016', role: 'STUDENT' },
+};
+
 let auditLogs: AuditLogDto[] = Array.from({ length: 48 }, (_, i) => {
   const tpl = SEED_AUDIT_EVENTS[i % SEED_AUDIT_EVENTS.length];
   const ts = new Date(Date.UTC(2026, 11, 21, 14, 45) - i * 42 * 60 * 1000).toISOString();
+  const actorMeta = tpl.actorId != null ? MOCK_USERS_BY_ID[tpl.actorId] : undefined;
   return {
     logId: 500 - i,
     actorId: tpl.actorId,
+    actorUsername: actorMeta?.username ?? null,
+    actorRole: actorMeta?.role ?? null,
     action: tpl.action,
     targetType: tpl.targetType,
     targetId: tpl.targetType === 'USER' ? (tpl.actorId ?? 0) : 1000 + (48 - i),
+    targetUsername: actorMeta?.username ?? null,
+    targetRole: actorMeta?.role ?? null,
     ipAddress: tpl.ip,
     description: tpl.desc,
     createdAt: ts,
@@ -193,13 +204,25 @@ function appendAuditLog(
   targetId: number | null,
   description: string,
 ): void {
+  const actorMeta = actorId != null ? MOCK_USERS_BY_ID[actorId] : undefined;
+  const targetMeta =
+    targetType === 'USER' && targetId != null
+      ? MOCK_USERS_BY_ID[targetId]
+      : undefined;
   auditLogs = [
     {
       logId: nextAuditLogId++,
       actorId,
+      actorUsername: actorMeta?.username ?? null,
+      actorRole: actorMeta?.role ?? null,
       action,
       targetType,
       targetId,
+      targetUsername: targetMeta?.username ?? actorMeta?.username ?? null,
+      targetRole:
+        action === 'IMPORT_STUDENTS'
+          ? 'STUDENT'
+          : (targetMeta?.role ?? actorMeta?.role ?? null),
       ipAddress: '192.168.1.10',
       description,
       createdAt: new Date().toISOString(),

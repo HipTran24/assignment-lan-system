@@ -11,7 +11,9 @@ import com.lan.assignment.subject.controller.SubjectController;
 import com.lan.assignment.subject.entity.Subject;
 import com.lan.assignment.subject.repository.SubjectRepository;
 import com.lan.assignment.subject.service.SubjectService;
+import com.lan.assignment.user.entity.User;
 import com.lan.assignment.user.entity.UserRole;
+import com.lan.assignment.user.repository.UserRepository;
 import jakarta.servlet.Filter;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -70,11 +72,14 @@ class SubjectAndAuditLogApiTest {
     @Autowired
     private AuditLogRepository auditLogRepository;
 
+    @Autowired
+    private UserRepository userRepository;
+
     private MockMvc mockMvc;
 
     @BeforeEach
     void setUp() {
-        Mockito.reset(subjectRepository, auditLogRepository);
+        Mockito.reset(subjectRepository, auditLogRepository, userRepository);
         mockMvc = MockMvcBuilders.webAppContextSetup(webApplicationContext)
                 .addFilters(springSecurityFilterChain)
                 .build();
@@ -143,6 +148,10 @@ class SubjectAndAuditLogApiTest {
         entry.setLogId(10L);
         entry.setCreatedAt(Instant.parse("2026-12-21T08:15:24Z"));
 
+        User student = new User("2380600016", "hash", "Nguyễn Tấn An", UserRole.STUDENT, "2380600016", null);
+        student.setUserId(3L);
+        when(userRepository.findAllById(any())).thenReturn(List.of(student));
+
         when(auditLogRepository.searchLogs(eq("SUBMIT"), any(Instant.class), any(Instant.class), any(Pageable.class)))
                 .thenReturn(new PageImpl<>(List.of(entry), PageRequest.of(0, 10), 1));
 
@@ -157,9 +166,12 @@ class SubjectAndAuditLogApiTest {
                 .andExpect(jsonPath("$.content.length()").value(1))
                 .andExpect(jsonPath("$.content[0].logId").value(10))
                 .andExpect(jsonPath("$.content[0].actorId").value(3))
+                .andExpect(jsonPath("$.content[0].actorUsername").value("2380600016"))
+                .andExpect(jsonPath("$.content[0].actorRole").value("STUDENT"))
                 .andExpect(jsonPath("$.content[0].action").value("SUBMIT"))
                 .andExpect(jsonPath("$.content[0].targetType").value("SUBMISSION"))
                 .andExpect(jsonPath("$.content[0].targetId").value(1002))
+                .andExpect(jsonPath("$.content[0].targetRole").value("STUDENT"))
                 .andExpect(jsonPath("$.content[0].ipAddress").value("192.168.1.42"))
                 .andExpect(jsonPath("$.content[0].description").value("AttemptNo=2, files=2"))
                 .andExpect(jsonPath("$.totalElements").value(1))
@@ -228,13 +240,18 @@ class SubjectAndAuditLogApiTest {
         }
 
         @Bean
+        UserRepository userRepository() {
+            return Mockito.mock(UserRepository.class);
+        }
+
+        @Bean
         SubjectService subjectService(SubjectRepository subjectRepository) {
             return new SubjectService(subjectRepository);
         }
 
         @Bean
-        AuditService auditService(AuditLogRepository auditLogRepository) {
-            return new AuditService(auditLogRepository);
+        AuditService auditService(AuditLogRepository auditLogRepository, UserRepository userRepository) {
+            return new AuditService(auditLogRepository, userRepository);
         }
 
         @Bean

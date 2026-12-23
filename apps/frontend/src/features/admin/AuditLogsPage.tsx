@@ -31,6 +31,33 @@ import { useConnection } from '../LivePage';
 
 const PAGE_SIZE = 15;
 
+const ROLE_LABELS: Record<string, string> = {
+  ADMIN: 'Quản trị viên',
+  TEACHER: 'Giảng viên',
+  STUDENT: 'Sinh viên',
+};
+
+function formatActorUsername(log: AuditLogDto): string {
+  if (log.actorUsername && log.actorUsername.trim()) {
+    return log.actorUsername.trim();
+  }
+  if (log.actorId != null) {
+    return `#${log.actorId}`;
+  }
+  return '—';
+}
+
+function formatTargetRole(log: AuditLogDto): string {
+  const rawRole = log.targetRole ?? log.actorRole;
+  if (rawRole && ROLE_LABELS[rawRole]) {
+    return ROLE_LABELS[rawRole];
+  }
+  if (rawRole && rawRole.trim()) {
+    return rawRole.trim();
+  }
+  return '—';
+}
+
 const ACTION_META: Record<
   string,
   { label: string; tone: 'green' | 'amber' | 'red' | 'blue' }
@@ -164,9 +191,12 @@ function LogDetailDrawer({
             {[
               ['Mã bản ghi', `#${log.logId}`],
               ['Hành động', badge.label],
-              ['Người thực hiện', log.actorId != null ? `Người dùng #${log.actorId}` : 'Chưa xác định'],
-              ['Đối tượng', log.targetType ?? '—'],
-              ['Mã đối tượng', log.targetId != null ? `#${log.targetId}` : '—'],
+              ['Người thực hiện', formatActorUsername(log)],
+              ['Đối tượng', formatTargetRole(log)],
+              ...(log.targetUsername &&
+              log.targetUsername !== log.actorUsername
+                ? [['Tài khoản tác động', log.targetUsername]]
+                : []),
               ['Địa chỉ IP', log.ipAddress ?? '—'],
               ['Thời điểm', `${formatted.date} · ${formatted.time}`],
             ].map(([label, value]) => (
@@ -445,8 +475,8 @@ export default function AuditLogsPage() {
                       <small className="font-mono-code">{dt.time}</small>
                     </td>
                     <td className="py-3 pr-4">
-                      <code className="font-mono-code text-xs">
-                        {log.actorId != null ? `#${log.actorId}` : '—'}
+                      <code className="font-mono-code text-xs font-medium text-[var(--color-text)]">
+                        {formatActorUsername(log)}
                       </code>
                     </td>
                     <td className="py-3 pr-4">
@@ -454,11 +484,8 @@ export default function AuditLogsPage() {
                     </td>
                     <td className="py-3 pr-4">
                       <span className="text-xs font-medium text-[var(--color-text)]">
-                        {log.targetType ?? '—'}
+                        {formatTargetRole(log)}
                       </span>
-                      {log.targetId != null && (
-                        <small className="font-mono-code">#{log.targetId}</small>
-                      )}
                     </td>
                     <td className="py-3 pr-4">
                       <code className="font-mono-code text-xs text-[var(--color-text)]">
