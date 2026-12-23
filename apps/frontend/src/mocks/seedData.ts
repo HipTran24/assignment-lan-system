@@ -196,11 +196,32 @@ export const mockUsers: Record<Role, UserDto> = {
 };
 
 export const mockSubjects: SubjectDto[] = [
-  { subjectId: 1, subjectName: 'Lập trình Mạng máy tính' },
-  { subjectId: 2, subjectName: 'Cơ sở dữ liệu' },
-  { subjectId: 3, subjectName: 'Hệ điều hành' },
-  { subjectId: 4, subjectName: 'An toàn thông tin mạng' },
-];
+  'Lập trình mạng máy tính',
+  'Thực hành lập trình mạng máy tính',
+  'Lập trình trên thiết bị di động',
+  'Đồ án chuyên ngành Công nghệ thông tin',
+  'Cơ sở dữ liệu nâng cao',
+  'Quản lý dự án công nghệ thông tin',
+  'Công nghệ phần mềm',
+  'Lập trình Web',
+  'Thực hành lập trình Web',
+  'Phân tích thiết kế hệ thống',
+  'Thực hành phân tích thiết kế hệ thống',
+  'Thực hành phân tích thiết kế theo hướng đối tượng',
+  'Đồ án cơ sở công nghệ thông tin',
+  'Bảo mật thông tin',
+  'Thực hành bảo mật thông tin',
+  'Thực hành bảo mật thông tin nâng cao',
+  'Thực hành phát triển phần mềm mã nguồn mở',
+  'Trí tuệ nhân tạo',
+  'Lập trình trên môi trường Windows',
+  'Thực hành lập trình trên môi trường Windows',
+  'Phân tích và quản trị cơ sở dữ liệu',
+  'Thực hành quản trị cơ sở dữ liệu',
+  'Kinh tế chính trị Mác - Lênin',
+  'Chủ nghĩa xã hội khoa học',
+  'Bóng chuyền 3',
+].map((subjectName, index) => ({ subjectId: index + 1, subjectName }));
 
 export const mockClasses: ClassSummaryDto[] = [
   {

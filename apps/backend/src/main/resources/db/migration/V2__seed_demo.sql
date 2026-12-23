@@ -55,18 +55,40 @@ INSERT INTO Users (Username, PasswordHash, FullName, Role, StudentCode, Email, I
 ('2380600402', '$2a$10$Tn8/0cd9KUwMPU.mfUmpmOvvE.BQykDkCYhyiUZFmm7xyBLXfInRS', 'Đỗ Đức Đại',              'STUDENT', '2380600402', NULL,                      TRUE, FALSE),
 ('2380600423', '$2a$10$uM.IcCXu2whOJPDvPVOlwuhIxMdCCW25rUK6dUQtQIC87E6soQpgO', 'Huỳnh Ngọc Đạt',          'STUDENT', '2380600423', NULL,                      TRUE, FALSE);
 
--- 2. Danh muc mon hoc (gom cap "Toán" vs "Toan" kiem chung collation utf8mb4_0900_as_ci)
+-- 2. Danh muc 25 mon hoc thuc te trong chuong trinh dao tao
 INSERT INTO Subjects (SubjectName) VALUES
-('Lập trình Mạng máy tính'),
-('Toán'),
-('Toan');
+('Lập trình mạng máy tính'),
+('Thực hành lập trình mạng máy tính'),
+('Lập trình trên thiết bị di động'),
+('Đồ án chuyên ngành Công nghệ thông tin'),
+('Cơ sở dữ liệu nâng cao'),
+('Quản lý dự án công nghệ thông tin'),
+('Công nghệ phần mềm'),
+('Lập trình Web'),
+('Thực hành lập trình Web'),
+('Phân tích thiết kế hệ thống'),
+('Thực hành phân tích thiết kế hệ thống'),
+('Thực hành phân tích thiết kế theo hướng đối tượng'),
+('Đồ án cơ sở công nghệ thông tin'),
+('Bảo mật thông tin'),
+('Thực hành bảo mật thông tin'),
+('Thực hành bảo mật thông tin nâng cao'),
+('Thực hành phát triển phần mềm mã nguồn mở'),
+('Trí tuệ nhân tạo'),
+('Lập trình trên môi trường Windows'),
+('Thực hành lập trình trên môi trường Windows'),
+('Phân tích và quản trị cơ sở dữ liệu'),
+('Thực hành quản trị cơ sở dữ liệu'),
+('Kinh tế chính trị Mác - Lênin'),
+('Chủ nghĩa xã hội khoa học'),
+('Bóng chuyền 3');
 
 -- 3. Lop hoc (JoinCode = NET2026A)
 INSERT INTO Classes (TeacherId, SubjectId, ClassName, Description, JoinCode, Status)
 VALUES (
     (SELECT UserId FROM Users WHERE Username = 'gv.nguyen'),
-    (SELECT SubjectId FROM Subjects WHERE SubjectName = 'Lập trình Mạng máy tính'),
-    'Lập trình Mạng máy tính - N01',
+    (SELECT SubjectId FROM Subjects WHERE SubjectName = 'Lập trình mạng máy tính'),
+    'Lập trình mạng máy tính - N01',
     'Lớp thực hành Lập trình Mạng máy tính (Socket UDP/TCP, HTTP/1.1, LAN)',
     'NET2026A',
     'ACTIVE'

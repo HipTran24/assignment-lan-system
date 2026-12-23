@@ -20,6 +20,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -81,6 +82,7 @@ class DatabaseSchemaIntegrationTest {
     }
 
     @Test
+    @Transactional
     void vietnameseDiacriticsShouldBeDistinctInSubjects() {
         Integer equalCheck = jdbcTemplate.queryForObject(
                 "SELECT ('Toán' = 'Toan' COLLATE utf8mb4_0900_as_ci)",
@@ -88,8 +90,13 @@ class DatabaseSchemaIntegrationTest {
         );
         assertThat(equalCheck).isZero();
 
-        Subject toanCoDau = subjectRepository.findBySubjectName("Toán").orElseThrow();
-        Subject toanKhongDau = subjectRepository.findBySubjectName("Toan").orElseThrow();
+        Subject savedCoDau = subjectRepository.saveAndFlush(new Subject("Kiểm thử dấu Toán"));
+        Subject savedKhongDau = subjectRepository.saveAndFlush(new Subject("Kiem thu dau Toan"));
+
+        Subject toanCoDau = subjectRepository.findBySubjectName("Kiểm thử dấu Toán").orElseThrow();
+        Subject toanKhongDau = subjectRepository.findBySubjectName("Kiem thu dau Toan").orElseThrow();
+        assertThat(toanCoDau.getSubjectId()).isEqualTo(savedCoDau.getSubjectId());
+        assertThat(toanKhongDau.getSubjectId()).isEqualTo(savedKhongDau.getSubjectId());
         assertThat(toanCoDau.getSubjectId()).isNotEqualTo(toanKhongDau.getSubjectId());
     }
 
@@ -113,8 +120,15 @@ class DatabaseSchemaIntegrationTest {
     @Test
     void subjectAndAuditLogQueriesShouldWorkAgainstRealMysql() {
         List<SubjectDto> subjects = subjectService.listAllSubjects();
+        assertThat(subjects).hasSizeGreaterThanOrEqualTo(25);
         assertThat(subjects).extracting(SubjectDto::subjectName)
-                .contains("Lập trình Mạng máy tính", "Toán", "Toan");
+                .contains(
+                        "Lập trình mạng máy tính",
+                        "Thực hành lập trình mạng máy tính",
+                        "Lập trình trên thiết bị di động",
+                        "Công nghệ phần mềm",
+                        "Trí tuệ nhân tạo"
+                );
 
         // Ghi 1 ban ghi AuditLog (app_user duoc INSERT) va kiem chung truy van loc tren MySQL 8.0 that
         Instant before = Instant.now().minus(1, ChronoUnit.MINUTES);
