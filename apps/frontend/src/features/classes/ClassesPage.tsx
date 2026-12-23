@@ -233,13 +233,6 @@ export default function ClassesPage() {
                   ? 'Lớp học phụ trách'
                   : 'Danh sách lớp học'}
             </h1>
-            <p className="mt-1 text-sm text-[var(--color-text-muted)]">
-              {isStudent
-                ? 'Chọn lớp để xem bài tập, tải tệp đề và theo dõi lịch sử nộp bài.'
-                : isTeacher
-                  ? 'Quản lý các lớp đang giảng dạy, tạo lớp mới và chia sẻ mã tham gia (JoinCode).'
-                  : 'Theo dõi toàn bộ lớp học đang hoạt động trong mạng LAN.'}
-            </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">

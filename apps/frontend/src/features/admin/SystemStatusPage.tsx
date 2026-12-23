@@ -9,8 +9,8 @@ import {
   RefreshCw,
   ScrollText,
   Server,
-  ShieldCheck,
   ShieldAlert,
+  ShieldCheck,
 } from 'lucide-react';
 import { parseProblemDetail, type ApiProblemDetail } from '../../api/problemDetail';
 import { systemApi } from '../../api/services';
@@ -24,13 +24,14 @@ import { useAuth } from '../../stores/authStore';
 import { useServerClock } from '../../stores/clockStore';
 import { useConnection } from '../LivePage';
 
-const MIN_SAFE_FREE_BYTES = 5 * 1024 * 1024 * 1024; // 5 GiB
+const MIN_SAFE_FREE_BYTES = 5 * 1024 * 1024 * 1024;
 
 function formatUptime(seconds: number): string {
-  const days = Math.floor(seconds / 86400);
-  const hours = Math.floor((seconds % 86400) / 3600);
-  const minutes = Math.floor((seconds % 3600) / 60);
-  const secs = seconds % 60;
+  const safe = Math.max(0, Math.floor(seconds));
+  const days = Math.floor(safe / 86400);
+  const hours = Math.floor((safe % 86400) / 3600);
+  const minutes = Math.floor((safe % 3600) / 60);
+  const secs = safe % 60;
   const parts: string[] = [];
   if (days > 0) parts.push(`${days} ngày`);
   parts.push(`${String(hours).padStart(2, '0')} giờ`);
@@ -43,9 +44,10 @@ export default function SystemStatusPage() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const connection = useConnection();
-  const { rttMs, offsetMs, synced, syncNow } = useServerClock();
+  const { offsetMs, syncNow } = useServerClock();
 
   const [status, setStatus] = useState<SystemStatusDto | null>(null);
+  const [fetchedAtMs, setFetchedAtMs] = useState(() => Date.now());
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<ApiProblemDetail | null>(null);
@@ -70,6 +72,7 @@ export default function SystemStatusPage() {
           syncNow().catch(() => null),
         ]);
         setStatus(data);
+        setFetchedAtMs(Date.now());
       } catch (err) {
         setError(parseProblemDetail(err));
       } finally {
@@ -87,6 +90,9 @@ export default function SystemStatusPage() {
   if (!user) return null;
 
   const diskHealthy = status ? status.usableDiskBytes >= MIN_SAFE_FREE_BYTES : true;
+  const elapsedSinceFetchSec = Math.max(0, Math.floor((tickNow - fetchedAtMs) / 1000));
+  const liveUptimeSeconds = status ? status.uptimeSeconds + elapsedSinceFetchSec : 0;
+  const serverDate = new Date(tickNow + offsetMs);
 
   return (
     <AppShell user={user} courses={[]} connection={connection}>
@@ -94,12 +100,8 @@ export default function SystemStatusPage() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="text-2xl font-semibold tracking-tight text-[var(--color-text)]">
-              Trạng thái máy chủ LAN
+              Trạng thái hệ thống
             </h1>
-            <p className="mt-1 text-sm text-[var(--color-text-muted)]">
-              Giám sát địa chỉ IP nội bộ, cổng TCP/UDP, an toàn MySQL 3306 và dung
-              lượng ổ đĩa lưu trữ.
-            </p>
           </div>
           <div className="flex items-center gap-2">
             <button
@@ -141,27 +143,27 @@ export default function SystemStatusPage() {
                 <article className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-5">
                   <div className="flex items-center gap-2 text-xs font-medium text-[var(--color-text-muted)]">
                     <Network size={16} className="text-[var(--color-primary)]" />
-                    Địa chỉ IP LAN
+                    Địa chỉ truy cập
                   </div>
                   <p className="font-mono-code mt-2 text-xl font-semibold text-[var(--color-text)]">
                     {status.lanIp}
                   </p>
-                  <p className="mt-1 text-xs text-[var(--color-text-muted)]">
-                    Bind 0.0.0.0:{status.httpPort} (HTTP/1.1)
+                  <p className="font-mono-code mt-1 text-xs text-[var(--color-text-muted)]">
+                    http://{status.lanIp}:{status.httpPort}
                   </p>
                 </article>
 
                 <article className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-5">
                   <div className="flex items-center gap-2 text-xs font-medium text-[var(--color-text-muted)]">
                     <HardDrive size={16} className="text-[var(--color-primary)]" />
-                    Dung lượng trống (data/storage)
+                    Dung lượng trống
                   </div>
                   <p className="font-mono-code mt-2 text-xl font-semibold text-[var(--color-text)]">
                     {formatFileSize(status.usableDiskBytes)}
                   </p>
                   <div className="mt-1.5">
                     <StatusBadge tone={diskHealthy ? 'green' : 'red'}>
-                      {diskHealthy ? 'Đạt chuẩn ≥ 5 GiB' : 'Dưới ngưỡng 5 GiB'}
+                      {diskHealthy ? 'Đủ dung lượng' : 'Sắp đầy'}
                     </StatusBadge>
                   </div>
                 </article>
@@ -169,16 +171,14 @@ export default function SystemStatusPage() {
                 <article className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-5">
                   <div className="flex items-center gap-2 text-xs font-medium text-[var(--color-text-muted)]">
                     <Clock3 size={16} className="text-[var(--color-primary)]" />
-                    Thời gian hoạt động (Uptime)
+                    Thời gian hoạt động
                   </div>
                   <p className="mt-2 text-lg font-semibold text-[var(--color-text)]">
-                    {formatUptime(status.uptimeSeconds)}
+                    {formatUptime(liveUptimeSeconds)}
                   </p>
-                  <p className="font-mono-code mt-1 text-xs text-[var(--color-text-muted)]">
-                    {synced
-                      ? `RTT/2: ${rttMs}ms · lệch ${offsetMs >= 0 ? '+' : ''}${offsetMs}ms`
-                      : 'Chưa đồng bộ RTT/2'}
-                  </p>
+                  <div className="mt-1.5">
+                    <StatusBadge tone="green">Đang vận hành</StatusBadge>
+                  </div>
                 </article>
               </div>
 
@@ -186,40 +186,38 @@ export default function SystemStatusPage() {
                 <section className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-5">
                   <h2 className="flex items-center gap-2 text-base font-semibold text-[var(--color-text)]">
                     <Radio size={18} className="text-[var(--color-primary)]" />
-                    Ma trận cổng & An toàn mạng LAN
+                    Cổng dịch vụ
                   </h2>
                   <dl className="mt-4 divide-y divide-[var(--color-border)] text-sm">
                     <div className="flex items-center justify-between py-2.5">
-                      <dt className="text-[var(--color-text-muted)]">HTTP Server</dt>
-                      <dd className="font-mono-code font-medium">
-                        TCP {status.httpPort} (0.0.0.0)
-                      </dd>
+                      <dt className="text-[var(--color-text-muted)]">Cổng ứng dụng Web</dt>
+                      <dd className="font-mono-code font-medium">{status.httpPort}</dd>
                     </div>
                     <div className="flex items-center justify-between py-2.5">
                       <dt className="text-[var(--color-text-muted)]">
-                        UDP Broadcast Discovery
+                        Cổng tự động tìm máy chủ
                       </dt>
                       <dd className="font-mono-code font-medium">
-                        UDP {status.discoveryUdpPort} (0.0.0.0)
+                        {status.discoveryUdpPort}
                       </dd>
                     </div>
                     <div className="flex items-center justify-between py-2.5">
                       <dt className="text-[var(--color-text-muted)]">
-                        Cô lập MySQL (TCP 3306)
+                        Cơ sở dữ liệu
                       </dt>
                       <dd>
                         {status.dbPortExposedToLan ? (
                           <StatusBadge tone="red">
                             <span className="inline-flex items-center gap-1">
                               <ShieldAlert size={13} />
-                              Cảnh báo: đang mở LAN
+                              Đang mở ra mạng ngoài
                             </span>
                           </StatusBadge>
                         ) : (
                           <StatusBadge tone="green">
                             <span className="inline-flex items-center gap-1">
                               <ShieldCheck size={13} />
-                              Chỉ 127.0.0.1 (An toàn)
+                              Chỉ nội bộ máy chủ
                             </span>
                           </StatusBadge>
                         )}
@@ -231,14 +229,20 @@ export default function SystemStatusPage() {
                 <section className="panel">
                   <h2 className="flex items-center gap-2 text-base font-semibold text-[var(--color-text)]">
                     <Server size={18} className="text-[var(--color-primary)]" />
-                    Đồng hồ máy chủ (UTC ISO-8601)
+                    Thời gian máy chủ
                   </h2>
-                  <p className="font-mono-code mt-2 text-base font-semibold text-[var(--color-text)]">
-                    {new Date(tickNow + offsetMs).toISOString()}
+                  <p className="font-mono-code mt-2 text-xl font-semibold text-[var(--color-text)]">
+                    {serverDate.toLocaleTimeString('vi-VN', {
+                      hour12: false,
+                      timeZone: 'Asia/Ho_Chi_Minh',
+                    })}
                   </p>
                   <p className="mt-1 text-xs text-[var(--color-text-muted)]">
-                    Giờ Việt Nam:{' '}
-                    {new Date(tickNow + offsetMs).toLocaleString('vi-VN', {
+                    {serverDate.toLocaleDateString('vi-VN', {
+                      weekday: 'long',
+                      day: '2-digit',
+                      month: '2-digit',
+                      year: 'numeric',
                       timeZone: 'Asia/Ho_Chi_Minh',
                     })}
                   </p>
@@ -248,7 +252,7 @@ export default function SystemStatusPage() {
                       className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--color-primary)] hover:underline"
                     >
                       <ScrollText size={14} aria-hidden="true" />
-                      Mở Nhật ký hoạt động (AuditLogs)
+                      Xem nhật ký hệ thống
                     </Link>
                   </div>
                 </section>

@@ -104,11 +104,6 @@ export default function AssignmentsListRoute() {
                 ? 'Lịch sử nộp bài'
                 : 'Danh sách bài tập'}
             </h1>
-            <p className="mt-1 text-sm text-[var(--color-text-muted)]">
-              {isStudent && activeFilter === 'done'
-                ? 'Các bài tập bạn đã nộp thành công trong mạng LAN kèm phiên bản mới nhất.'
-                : 'Tổng hợp bài tập từ các lớp học của bạn kèm đồng hồ hạn nộp đồng bộ giờ server.'}
-            </p>
           </div>
 
           {isStudent && items.length > 0 && (

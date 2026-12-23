@@ -24,9 +24,9 @@ import { type UserDto } from '../mocks';
 import { useOptionalAuth } from '../stores/authStore';
 
 const adminManagePages = [
+  { path: '/admin/users', label: 'Tài khoản', Icon: Users },
   { path: '/admin/subjects', label: 'Môn học', Icon: BookOpen },
-  { path: '/classes', label: 'Lớp học toàn trường', Icon: FolderKanban },
-  { path: '/admin/users', label: 'Tài khoản nội bộ', Icon: Users },
+  { path: '/classes', label: 'Lớp học', Icon: FolderKanban },
 ];
 const adminSystemPages = [
   { path: '/admin/system', label: 'Trạng thái hệ thống', Icon: Activity },
@@ -271,7 +271,7 @@ export default function AppShell({
             className={'lan ' + connection}
           >
             <Network size={15} />
-            LAN · {states[connection]}
+            {states[connection]}
           </span>
           <details className="profile" ref={profileRef}>
             <summary title="Tài khoản">

@@ -77,7 +77,7 @@ export function CountdownTimer({
   showSyncMeta = true,
   onPhaseChange,
 }: CountdownTimerProps) {
-  const { offsetMs, rttMs, synced, source } = useServerClock();
+  const { offsetMs, synced } = useServerClock();
   const [tickNow, setTickNow] = useState(() => Date.now());
   const prevPhaseRef = useRef<CountdownPhase | null>(null);
 
@@ -116,8 +116,8 @@ export function CountdownTimer({
         : 'Thời gian còn lại';
 
   const syncTooltip = synced
-    ? `Đồng bộ giờ server (${source === 'mock' ? 'Mock' : 'RTT/2'}: RTT ${rttMs} ms, lệch ${offsetMs >= 0 ? '+' : ''}${offsetMs} ms)`
-    : 'Đang dùng giờ trình duyệt cục bộ';
+    ? 'Đã đồng bộ thời gian với máy chủ'
+    : 'Đang dùng giờ thiết bị';
 
   if (variant === 'inline') {
     const toneClass =
@@ -201,10 +201,8 @@ export function CountdownTimer({
           >
             {label}
           </span>
-          <span className="font-mono-code">
-            {synced
-              ? `Server clock · RTT ${rttMs}ms · ${offsetMs >= 0 ? '+' : ''}${offsetMs}ms`
-              : 'Local clock'}
+          <span>
+            {synced ? 'Theo giờ máy chủ' : 'Theo giờ thiết bị'}
           </span>
         </div>
       )}

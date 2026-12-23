@@ -122,22 +122,21 @@ export default function LoginPage() {
             LANClass
           </h1>
           <p className="mt-1 text-sm text-[var(--color-text-muted)]">
-            Hệ thống nộp bài tập trực tuyến qua mạng LAN
+            Hệ thống nộp bài tập trực tuyến
           </p>
-          <div className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-1 text-xs font-medium text-[var(--color-primary)]">
-            <Network size={14} aria-hidden="true" />
-            <span>{mockMode ? 'Chế độ dữ liệu mẫu (Mock)' : 'Kết nối LAN · HTTP/1.1'}</span>
-          </div>
+          {mockMode && (
+            <div className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-1 text-xs font-medium text-[var(--color-primary)]">
+              <Network size={14} aria-hidden="true" />
+              <span>Chế độ dữ liệu mẫu</span>
+            </div>
+          )}
         </div>
 
         {/* The form dang nhap */}
         <section className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-6 shadow-sm">
           <h2 className="text-base font-semibold text-[var(--color-text)]">
-            Đăng nhập tài khoản
+            Đăng nhập
           </h2>
-          <p className="mt-1 text-xs text-[var(--color-text-muted)]">
-            Sử dụng tài khoản nội bộ do quản trị viên hoặc giảng viên cung cấp.
-          </p>
 
           {(localError || error) && (
             <div className="mt-4">
@@ -277,10 +276,6 @@ export default function LoginPage() {
             </div>
           )}
         </section>
-
-        <p className="text-center text-xs text-[var(--color-text-muted)]">
-          Chạy hoàn toàn nội bộ mạng LAN · Không cần Internet
-        </p>
       </div>
     </main>
   );

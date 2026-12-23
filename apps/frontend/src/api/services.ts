@@ -320,6 +320,27 @@ export const systemApi = {
   },
 };
 
+export interface AdminUserSummaryDto {
+  userId: number;
+  username: string;
+  fullName: string;
+  role: Role;
+  studentCode: string | null;
+  email: string | null;
+  active: boolean;
+  locked: boolean;
+}
+
+export const adminUserApi = {
+  async list(): Promise<AdminUserSummaryDto[]> {
+    if (isMockMode()) {
+      return mockApi.listAdminUsers();
+    }
+    const { data } = await apiClient.get<AdminUserSummaryDto[]>('/admin/users');
+    return data;
+  },
+};
+
 export const auditApi = {
   async listLogs(user: UserDto, query: AuditLogQuery = {}): Promise<AuditLogPageDto> {
     if (isMockMode()) {

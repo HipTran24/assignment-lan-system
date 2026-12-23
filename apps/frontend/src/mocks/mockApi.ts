@@ -878,4 +878,22 @@ export const mockApi = {
       totalPages,
     };
   },
+
+  async listAdminUsers() {
+    await delay(100);
+    return DEMO_CREDENTIALS.map((c) => {
+      const state = failedAttempts.get(c.user.username.toLowerCase());
+      const locked = Boolean(state?.lockedUntil && state.lockedUntil > Date.now());
+      return {
+        userId: c.user.userId,
+        username: c.user.username,
+        fullName: c.user.fullName,
+        role: c.user.role,
+        studentCode: c.user.studentCode,
+        email: c.user.email,
+        active: true,
+        locked,
+      };
+    });
+  },
 };

@@ -39,7 +39,7 @@ const ACTION_META: Record<
   LOGIN_FAIL: { label: 'Đăng nhập thất bại', tone: 'amber' },
   LOCK_USER: { label: 'Khóa tài khoản', tone: 'red' },
   LOGOUT: { label: 'Đăng xuất', tone: 'blue' },
-  ACCESS_DENIED: { label: 'Truy cập trái phép (403)', tone: 'red' },
+  ACCESS_DENIED: { label: 'Truy cập bị từ chối', tone: 'red' },
   SUBMIT: { label: 'Nộp bài tập', tone: 'green' },
   DOWNLOAD: { label: 'Tải tệp', tone: 'blue' },
   GRADE_PUBLISHED: { label: 'Công bố điểm', tone: 'green' },
@@ -55,18 +55,18 @@ const ACTION_META: Record<
 
 const ACTION_OPTIONS: Record<string, string> = {
   '': 'Tất cả hành động',
-  SUBMIT: 'Nộp bài tập (SUBMIT)',
-  DOWNLOAD: 'Tải tệp (DOWNLOAD)',
-  GRADE_PUBLISHED: 'Công bố điểm (GRADE_PUBLISHED)',
-  LOGIN_OK: 'Đăng nhập OK (LOGIN_OK)',
-  LOGIN_FAIL: 'Đăng nhập sai (LOGIN_FAIL)',
-  LOCK_USER: 'Khóa tài khoản (LOCK_USER)',
-  ACCESS_DENIED: 'Truy cập trái phép (ACCESS_DENIED)',
-  JOIN_CLASS: 'Tham gia lớp (JOIN_CLASS)',
-  REMOVE_MEMBER: 'Loại thành viên (REMOVE_MEMBER)',
-  CREATE_CLASS: 'Tạo lớp học (CREATE_CLASS)',
-  PUBLISH_ASSIGNMENT: 'Công bố bài tập (PUBLISH_ASSIGNMENT)',
-  LOCK_ASSIGNMENT: 'Khóa bài tập (LOCK_ASSIGNMENT)',
+  SUBMIT: 'Nộp bài tập',
+  DOWNLOAD: 'Tải tệp',
+  GRADE_PUBLISHED: 'Công bố điểm',
+  LOGIN_OK: 'Đăng nhập thành công',
+  LOGIN_FAIL: 'Đăng nhập thất bại',
+  LOCK_USER: 'Khóa tài khoản',
+  ACCESS_DENIED: 'Truy cập bị từ chối',
+  JOIN_CLASS: 'Tham gia lớp',
+  REMOVE_MEMBER: 'Loại thành viên',
+  CREATE_CLASS: 'Tạo lớp học',
+  PUBLISH_ASSIGNMENT: 'Công bố bài tập',
+  LOCK_ASSIGNMENT: 'Khóa bài tập',
 };
 
 function formatDateTime(iso: string): { date: string; time: string } {
@@ -155,12 +155,12 @@ function LogDetailDrawer({
           <dl className="mt-3 divide-y divide-[var(--color-border)] text-sm">
             {[
               ['Mã bản ghi', `#${log.logId}`],
-              ['Mã hành động', log.action],
-              ['Người thực hiện', log.actorId != null ? `User #${log.actorId}` : 'Ẩn danh / Không tồn tại'],
+              ['Hành động', badge.label],
+              ['Người thực hiện', log.actorId != null ? `Người dùng #${log.actorId}` : 'Chưa xác định'],
               ['Đối tượng', log.targetType ?? '—'],
               ['Mã đối tượng', log.targetId != null ? `#${log.targetId}` : '—'],
-              ['Địa chỉ IP LAN', log.ipAddress ?? '—'],
-              ['Thời điểm (UTC)', log.createdAt],
+              ['Địa chỉ IP', log.ipAddress ?? '—'],
+              ['Thời điểm', `${formatted.date} · ${formatted.time}`],
             ].map(([label, value]) => (
               <div
                 key={label}
@@ -272,12 +272,8 @@ export default function AuditLogsPage() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="text-2xl font-semibold tracking-tight text-[var(--color-text)]">
-              Nhật ký hoạt động (AuditLogs)
+              Nhật ký hệ thống
             </h1>
-            <p className="mt-1 text-sm text-[var(--color-text-muted)]">
-              Tra cứu vết bảo mật, đăng nhập, nộp/tải bài và truy cập trái phép
-              (chỉ đọc — không thể chỉnh sửa hay xóa).
-            </p>
           </div>
           <div className="flex items-center gap-2">
             <button
@@ -442,7 +438,7 @@ export default function AuditLogsPage() {
                     </td>
                     <td className="py-3 pr-4">
                       <code className="font-mono-code text-xs">
-                        {log.actorId != null ? `User #${log.actorId}` : '—'}
+                        {log.actorId != null ? `#${log.actorId}` : '—'}
                       </code>
                     </td>
                     <td className="py-3 pr-4">

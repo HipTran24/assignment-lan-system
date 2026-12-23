@@ -71,10 +71,6 @@ export default function SubjectsAdminPage() {
             <h1 className="text-2xl font-semibold tracking-tight text-[var(--color-text)]">
               Danh mục môn học
             </h1>
-            <p className="mt-1 text-sm text-[var(--color-text-muted)]">
-              Danh sách môn học trong CSDL MySQL chuẩn hóa với bộ đối chiếu phân
-              biệt dấu tiếng Việt (<code className="font-mono-code">utf8mb4_0900_as_ci</code>).
-            </p>
           </div>
           <div className="flex items-center gap-2">
             <Link
@@ -111,7 +107,7 @@ export default function SubjectsAdminPage() {
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Tìm tên môn học (phân biệt dấu tiếng Việt)…"
+              placeholder="Tìm kiếm môn học…"
               aria-label="Tìm kiếm môn học"
               className="h-10 w-full rounded-lg border border-[var(--color-border-strong)] bg-white pr-3 pl-9 text-sm text-[var(--color-text)] outline-none focus:border-[var(--color-primary)]"
             />
