@@ -108,7 +108,7 @@ Cài đặt `k6` trên máy khách đo tải:
 - **Windows:** `winget install GrafanaLabs.k6`
 - **macOS:** `brew install k6`
 
-> **Lưu ý cơ chế chống brute-force (`LoginRateLimiter`):** Máy chủ giới hạn `20 lần đăng nhập/phút/IP`. Khi chạy 40 VU từ **1 máy khách LAN duy nhất**, pha `setup()` của `scripts/k6-lan-benchmark.js` tự động đăng nhập 20 tài khoản đầu (`sv220001..sv220020`), đợi cửa sổ trượt 61 giây rồi đăng nhập tiếp `sv220021..sv220040` trước khi bắt đầu phát tải chính thức (trên `127.0.0.1` quá trình này diễn ra tức thì `< 1s`).
+> **Lưu ý cơ chế chống brute-force (`LoginRateLimiter`):** Máy chủ giới hạn `20 lần đăng nhập/phút/IP`. Khi chạy 40 VU từ **1 máy khách LAN duy nhất**, pha `setup()` của `scripts/k6-lan-benchmark.js` tự động đăng nhập theo đợt 20 tài khoản sinh viên thực tế trong danh sách lớp (`Username = Password = MSSV`), đợi cửa sổ trượt 61 giây rồi đăng nhập đợt tiếp theo trước khi bắt đầu phát tải chính thức (trên `127.0.0.1` quá trình này diễn ra tức thì `< 1s`).
 
 ### 3.1. Kịch bản A (`TC13a`) — 40 Sinh viên Duyệt lớp & Nộp tệp 2–5 MiB Đồng thời
 Kiểm chứng ngưỡng bắt buộc `list_api_duration_ms p(95) < 300 ms`, tỷ lệ nộp thành công `> 99%`, CSRF `X-XSRF-TOKEN` hợp lệ và sinh UUIDv4 `clientRequestId` chống nộp trùng:

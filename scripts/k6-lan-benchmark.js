@@ -33,8 +33,20 @@ import { Counter, Rate, Trend } from 'k6/metrics';
 const BASE_URL = (__ENV.BASE_URL || 'http://127.0.0.1:8080').replace(/\/+$/, '');
 const SCENARIO = (__ENV.SCENARIO || 'A').toUpperCase(); // 'A' | 'B' | 'ALL'
 const NETWORK_LABEL = __ENV.NETWORK_LABEL || 'LAN-Default';
-const STUDENT_PASSWORD = __ENV.STUDENT_PASSWORD || 'Demo@123';
-const STUDENT_COUNT = Math.min(40, Math.max(1, parseInt(__ENV.STUDENT_COUNT || '40', 10)));
+const STUDENT_PASSWORD_OVERRIDE = __ENV.STUDENT_PASSWORD || '';
+const REAL_STUDENT_CODES = [
+  '2380600016', '2380600176', '2380600253', '2380600260', '2380600274', '2380600275',
+  '2380600326', '2380600369', '2380600636', '2380600707', '2380600886', '2280600871',
+  '2380600776', '2380601073', '2280601539', '2380601178', '2380601183', '2380601292',
+  '2380601350', '2380601356', '2380601404', '2380601416', '2380601459', '2380613429',
+  '2280602289', '2380601638', '2380602158', '2380602069', '2380602202', '2380602211',
+  '2380602223', '2380602491', '2380602434', '2380614241', '2380614638', '2380602520',
+  '2380602562', '2380602539', '2380614554', '2380614659', '2380600402', '2380600423',
+];
+const STUDENT_COUNT = Math.min(
+  REAL_STUDENT_CODES.length,
+  Math.max(1, parseInt(__ENV.STUDENT_COUNT || '40', 10))
+);
 const FILE_FIELD = __ENV.FILE_FIELD || 'files';
 const SUMMARY_JSON = __ENV.SUMMARY_JSON || '';
 
@@ -206,8 +218,7 @@ function extractCookieFromResponse(res, name) {
 }
 
 function buildStudentUsername(index1Based) {
-  const padded = String(index1Based).padStart(2, '0');
-  return `sv2200${padded}`;
+  return REAL_STUDENT_CODES[(index1Based - 1) % REAL_STUDENT_CODES.length];
 }
 
 // ---------------------------------------------------------------------------
@@ -256,9 +267,10 @@ export function setup() {
       headers['X-Forwarded-For'] = `192.168.1.${100 + i}`;
     }
 
+    const studentPassword = STUDENT_PASSWORD_OVERRIDE || username;
     let loginRes = http.post(
       `${BASE_URL}/api/v1/auth/login`,
-      JSON.stringify({ username, password: STUDENT_PASSWORD }),
+      JSON.stringify({ username, password: studentPassword }),
       { headers, timeout: '10s' }
     );
 
@@ -269,7 +281,7 @@ export function setup() {
       sleep(61);
       loginRes = http.post(
         `${BASE_URL}/api/v1/auth/login`,
-        JSON.stringify({ username, password: STUDENT_PASSWORD }),
+        JSON.stringify({ username, password: studentPassword }),
         { headers, timeout: '10s' }
       );
     }

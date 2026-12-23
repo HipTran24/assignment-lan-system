@@ -58,8 +58,8 @@ Truy cập trình duyệt tại `http://localhost:8080` (hoặc `http://<IP-LAN-
 | Vai trò | Tên đăng nhập | Mật khẩu | Ghi chú |
 | :--- | :--- | :--- | :--- |
 | **Quản trị viên (`ADMIN`)** | `admin` | `Demo@123` | Giám sát máy chủ LAN, AuditLogs, môn học, lớp học |
-| **Giảng viên (`TEACHER`)** | `gv.nguyen` | `Demo@123` | Phụ trách lớp `NET2026A` (40 sinh viên) |
-| **Sinh viên (`STUDENT`)** | `sv220001` .. `sv220040` | `Demo@123` | Xem hạn đếm ngược `RTT/2`, nộp tệp `SHA-256`, xem điểm |
+| **Giảng viên (`TEACHER`)** | `gv.nguyen` | `Demo@123` | Phụ trách lớp `NET2026A` (42 sinh viên) |
+| **Sinh viên (`STUDENT`)** | `<MSSV>` (42 SV thực tế, VD: `2380600636`) | `<MSSV>` tương ứng | Xem hạn đếm ngược `RTT/2`, nộp tệp `SHA-256`, xem điểm |
 
 ---
 

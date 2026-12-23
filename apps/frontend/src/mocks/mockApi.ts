@@ -1,4 +1,5 @@
 import {
+  REAL_CLASS_STUDENTS,
   mockAssignments,
   mockClasses,
   mockJoinableClasses,
@@ -32,7 +33,21 @@ interface MockCredential {
 const DEMO_CREDENTIALS: MockCredential[] = [
   { user: mockUsers.ADMIN, passwords: ['Demo@123', 'Admin@123', 'admin123', '123456'] },
   { user: mockUsers.TEACHER, passwords: ['Demo@123', 'Teacher@123', 'teacher123', '123456'] },
-  { user: mockUsers.STUDENT, passwords: ['Demo@123', 'Student@123', 'student123', '123456'] },
+  ...REAL_CLASS_STUDENTS.map((s, idx) => ({
+    user: {
+      userId: 3 + idx,
+      username: s.studentCode,
+      fullName: s.fullName,
+      role: 'STUDENT' as const,
+      studentCode: s.studentCode,
+      email: null,
+      mustChangePassword: false,
+    },
+    passwords:
+      s.studentCode === '2380600636'
+        ? [s.studentCode, 'Demo@123', 'Student@123']
+        : [s.studentCode],
+  })),
 ];
 
 const failedAttempts = new Map<string, { count: number; lockedUntil: number | null }>();
@@ -50,53 +65,15 @@ let currentAssignments: AssignmentDetailDto[] = mockAssignments.map((a) => ({
 const membersByClass = new Map<number, ClassMemberDto[]>([
   [
     10,
-    [
-      {
-        studentId: 3,
-        studentCode: '220001',
-        fullName: 'Trần Thanh Hiệp',
-        email: 'hiep.220001@example.edu.vn',
-        status: 'ACTIVE',
-        joinedAt: '2026-12-20T09:00:00Z',
-        removedAt: null,
-      },
-      {
-        studentId: 4,
-        studentCode: '220002',
-        fullName: 'Nguyễn Gia Bảo',
-        email: 'bao.220002@example.edu.vn',
-        status: 'ACTIVE',
-        joinedAt: '2026-12-20T09:05:00Z',
-        removedAt: null,
-      },
-      {
-        studentId: 5,
-        studentCode: '220003',
-        fullName: 'Lê Hoàng An',
-        email: 'an.220003@example.edu.vn',
-        status: 'ACTIVE',
-        joinedAt: '2026-12-20T09:10:00Z',
-        removedAt: null,
-      },
-      {
-        studentId: 6,
-        studentCode: '220004',
-        fullName: 'Phạm Thủy Tiên',
-        email: 'tien.220004@example.edu.vn',
-        status: 'ACTIVE',
-        joinedAt: '2026-12-20T09:15:00Z',
-        removedAt: null,
-      },
-      {
-        studentId: 7,
-        studentCode: '220005',
-        fullName: 'Võ Minh Khang',
-        email: 'khang.220005@example.edu.vn',
-        status: 'REMOVED',
-        joinedAt: '2026-12-20T09:20:00Z',
-        removedAt: '2026-12-21T03:30:00Z',
-      },
-    ],
+    REAL_CLASS_STUDENTS.map((s, idx) => ({
+      studentId: 3 + idx,
+      studentCode: s.studentCode,
+      fullName: s.fullName,
+      email: null,
+      status: 'ACTIVE' as const,
+      joinedAt: '2026-12-20T09:00:00Z',
+      removedAt: null,
+    })),
   ],
 ]);
 
@@ -156,7 +133,7 @@ const SEED_AUDIT_EVENTS: ReadonlyArray<{
     targetType: 'USER',
     actorId: null,
     ip: '192.168.1.77',
-    desc: 'Sai mật khẩu lần 3/5 cho tài khoản sv220010',
+    desc: 'Sai mật khẩu lần 3/5 cho tài khoản 2380600423',
   },
   {
     action: 'LOCK_USER',
@@ -527,7 +504,7 @@ export const mockApi = {
     } else if (!existingMember) {
       list.unshift({
         studentId: user.userId,
-        studentCode: user.studentCode ?? '220001',
+        studentCode: user.studentCode ?? '2380600636',
         fullName: user.fullName,
         email: user.email,
         status: 'ACTIVE',

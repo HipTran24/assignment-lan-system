@@ -65,15 +65,15 @@ class DatabaseSchemaIntegrationTest {
     void schemaAndSeedDataShouldMatchExpectations() {
         assertThat(userRepository.countByRoleAndIsActiveTrue(UserRole.ADMIN)).isGreaterThanOrEqualTo(1);
         assertThat(userRepository.countByRoleAndIsActiveTrue(UserRole.TEACHER)).isGreaterThanOrEqualTo(1);
-        assertThat(userRepository.countByRoleAndIsActiveTrue(UserRole.STUDENT)).isGreaterThanOrEqualTo(40);
+        assertThat(userRepository.countByRoleAndIsActiveTrue(UserRole.STUDENT)).isGreaterThanOrEqualTo(42);
 
         assertThat(userRepository.findByUsername("admin")).isPresent();
         assertThat(userRepository.findByUsername("gv.nguyen")).isPresent();
-        assertThat(userRepository.findByUsername("sv220001")).isPresent();
+        assertThat(userRepository.findByUsername("2380600636")).isPresent();
 
         Classroom classroom = classroomRepository.findByJoinCode("NET2026A").orElseThrow();
         assertThat(classMemberRepository.countByIdClassIdAndStatus(classroom.getClassId(), MemberStatus.ACTIVE))
-                .isEqualTo(40);
+                .isEqualTo(42);
 
         List<Assignment> assignments = assignmentRepository.findByClassIdOrderByDueAtDesc(classroom.getClassId());
         assertThat(assignments).hasSizeGreaterThanOrEqualTo(2);

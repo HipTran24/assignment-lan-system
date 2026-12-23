@@ -23,7 +23,7 @@ function buildRows(a: AssignmentDetailDto): StudentRow[] {
   const seed = attempts[a.assignmentId] ?? [];
   const example = seed[0];
   const due = Date.parse(a.dueAt);
-  return roster(40).map(({ id, name, code }, i) => {
+  return roster(42).map(({ id, name, code }, i) => {
     const submissions: SubmissionDto[] =
       i === 0
         ? seed
@@ -41,7 +41,7 @@ function buildRows(a: AssignmentDetailDto): StudentRow[] {
                 files: example.files.map((f) => ({
                   ...f,
                   originalName: f.originalName
-                    .replace('220001', code)
+                    .replace('2380600636', code)
                     .replace('_v2', '_v1'),
                 })),
                 grade:

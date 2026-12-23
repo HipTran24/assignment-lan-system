@@ -28,8 +28,8 @@ const DEMO_ACCOUNTS: ReadonlyArray<{
   {
     role: 'STUDENT',
     label: 'Sinh viên',
-    username: 'sv220001',
-    password: 'Student@123',
+    username: '2380600636',
+    password: '2380600636',
   },
   {
     role: 'TEACHER',
@@ -181,7 +181,7 @@ export default function LoginPage() {
                   name="username"
                   type="text"
                   autoComplete="username"
-                  placeholder="Ví dụ: sv220001, gv.nguyen, admin"
+                  placeholder="Ví dụ: 2380600636, gv.nguyen, admin"
                   value={username}
                   disabled={submitting}
                   onChange={(e) => {
@@ -270,11 +270,9 @@ export default function LoginPage() {
                 ))}
               </div>
               <p className="mt-2 text-[11px] text-[var(--color-text-muted)]">
-                Mật khẩu mẫu: <code className="font-mono-code">Demo@123</code> (hoặc{' '}
-                <code className="font-mono-code">Student@123</code>,{' '}
-                <code className="font-mono-code">Teacher@123</code>,{' '}
-                <code className="font-mono-code">Admin@123</code> — nhập sai 5 lần
-                để test khóa 423).
+                Sinh viên đăng nhập bằng <code className="font-mono-code">MSSV / MSSV</code>{' '}
+                (ví dụ <code className="font-mono-code">2380600636</code>); GV/Admin:{' '}
+                <code className="font-mono-code">Demo@123</code>.
               </p>
             </div>
           )}

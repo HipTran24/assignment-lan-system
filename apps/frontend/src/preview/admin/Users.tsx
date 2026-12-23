@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import Dropdown from '../../components/ui-kit/Dropdown';
 import { StatusBadge } from '../../components/ui-kit';
+import { REAL_CLASS_STUDENTS } from '../../mocks/seedData';
 import {
   Header,
   Grid,
@@ -34,43 +35,32 @@ type User = {
   role: keyof typeof roles;
   locked: boolean;
 };
-const names = [
-  'Nguyễn Minh Quang',
-  'Trần Thanh Hiệp',
-  'Kiều Tiên',
-  'Phạm Minh An',
-  'Lê Hoàng Bảo',
-  'Võ Ngọc Mai',
-  'Bùi Quang Huy',
-  'Hồ Gia Linh',
-  'Trần Thu Hà',
-  'Phan Hải Đăng',
+export const accounts: User[] = [
+  {
+    name: 'Quản trị hệ thống',
+    username: 'admin',
+    email: '',
+    code: '',
+    role: 'ADMIN',
+    locked: false,
+  },
+  {
+    name: 'ThS. Nguyễn Minh Quang',
+    username: 'gv.nguyen',
+    email: 'quang.nm@example.edu.vn',
+    code: '',
+    role: 'TEACHER',
+    locked: false,
+  },
+  ...REAL_CLASS_STUDENTS.map((s) => ({
+    name: s.fullName,
+    username: s.studentCode,
+    email: '',
+    code: s.studentCode,
+    role: 'STUDENT' as const,
+    locked: false,
+  })),
 ];
-export const accounts: User[] = Array.from({ length: 45 }, (_, i) => {
-  const teacher = i % 11 === 0 && i < 44;
-  const name =
-    i === 44
-      ? 'Quản trị hệ thống'
-      : i < 10
-        ? names[i]
-        : ['Nguyễn', 'Trần', 'Phạm', 'Lê'][Math.floor(i / 10) - 1] +
-          ' ' +
-          names[i % 10].split(' ').slice(-2).join(' ');
-  const username =
-    i === 44
-      ? 'admin'
-      : teacher
-        ? 'gv.' + clean(name.split(' ')[0]) + (i || '')
-        : String(220000 + i);
-  return {
-    name,
-    username,
-    email: username + '@example.edu.vn',
-    code: teacher || i === 44 ? '' : username,
-    role: i === 44 ? 'ADMIN' : teacher ? 'TEACHER' : 'STUDENT',
-    locked: i === 2 || i === 24,
-  };
-});
 type Mode =
   | 'Tạo tài khoản'
   | 'Thông tin tài khoản'

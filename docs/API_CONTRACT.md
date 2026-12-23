@@ -37,17 +37,17 @@ Client tính: `RTT = t1 - t0`, `offsetMs = epochMs - (t0 + RTT/2)`.
 ### `POST /api/v1/auth/login` *(Public)*
 Request:
 ```json
-{ "username": "sv220001", "password": "..." }
+{ "username": "2380600636", "password": "..." }
 ```
 Response `200 OK`:
 ```json
 {
-  "userId": 3,
-  "username": "sv220001",
+  "userId": 11,
+  "username": "2380600636",
   "fullName": "Trần Thanh Hiệp",
   "role": "STUDENT",
-  "studentCode": "220001",
-  "email": "hiep.220001@example.edu.vn"
+  "studentCode": "2380600636",
+  "email": null
 }
 ```
 Lỗi `423 Locked` khi sai mật khẩu 5 lần liên tiếp (khóa 5 phút).
@@ -102,7 +102,7 @@ Request: `{ "currentPassword": "...", "newPassword": "..." }` → `200 OK` (`Use
     "teacherName": "ThS. Nguyễn Minh Quang",
     "joinCode": "NET2026A",
     "status": "ACTIVE",
-    "memberCount": 40
+    "memberCount": 42
   }
 ]
 ```

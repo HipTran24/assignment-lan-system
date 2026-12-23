@@ -6,30 +6,19 @@ import ClassDetail, {
   type TeacherControls,
 } from '../features/classes/ClassDetail';
 import { courses, assignments, attempts, overdue } from './catalog';
+import { REAL_CLASS_STUDENTS } from '../mocks/seedData';
 import { EmptyState, LoadingSkeleton } from '../components/ui-kit';
 
 export function roster(count: number): Member[] {
-  const names = ['Trần Thanh Hiệp', 'Kiều Tiên', 'Nguyễn Văn An'];
-  const first = [
-    'Minh Anh',
-    'Gia Huy',
-    'Bảo Ngọc',
-    'Hoàng Nam',
-    'Thanh Hà',
-    'Đức Minh',
-    'Thảo Vy',
-    'Tuấn Kiệt',
-  ];
-  const last = ['Nguyễn', 'Trần', 'Lê', 'Phạm', 'Đặng'];
-  return Array.from({ length: count }, (_, i) => ({
-    id: i,
-    name: names[i] ?? last[Math.floor(i / 8) % 5] + ' ' + first[i % 8],
-    code: String(220001 + i),
-    email: ['hiep', 'tien', 'an'][i]
-      ? ['hiep', 'tien', 'an'][i] + '@example.edu.vn'
-      : 'sv' + (220001 + i) + '@example.edu.vn',
-    removed: false,
-  }));
+  return REAL_CLASS_STUDENTS.slice(0, Math.min(count, REAL_CLASS_STUDENTS.length)).map(
+    (s, i) => ({
+      id: i + 3,
+      name: s.fullName,
+      code: s.studentCode,
+      email: '—',
+      removed: false,
+    }),
+  );
 }
 export default function PreviewClass({
   id,
